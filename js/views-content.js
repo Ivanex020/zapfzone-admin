@@ -3,7 +3,6 @@
   "use strict";
   var S = window.ZZShared, I = window.ZZI18N, U = window.ZZUI, Z = window.ZZ, t = I.t, esc = U.esc, icon = U.icon;
   var store = Z.store, L = Z.L;
-  var SECTIONS = ["sortiment", "gluecksrad", "finder", "stammkarte", "kiosk", "offers", "about", "challenge", "location", "contact", "quiz"];
   var ACTIVITIES = ["wheel", "reaction", "quiz", "dailyChallenge", "missions", "events"];
 
   function card(title, body, opts) {
@@ -99,25 +98,36 @@
   }
 
   /* ===================== WEBSITE MANAGER ===================== */
+  /* The brand website (Ivanex020/zapfzone, assets/js/site.js) takes exactly three
+     things from the Control Center: the top announcement bar (banner placement
+     "website-top"), the "Aktuell" block on the home page (up to 3 upcoming events
+     + up to 3 active promotions with showAsBanner) and the social links on the
+     contact page. Everything else on the site lives in config.js in that repo. */
+  var SITE_CONFIG_URL = "https://github.com/Ivanex020/zapfzone/edit/main/config.js";
+  function websiteNewsItems(doc) {
+    var view = window.ZZShared.forPlatform(doc, "website");
+    if (!view) return [];
+    var items = [];
+    view.events.slice(0, 3).forEach(function (ev) { items.push({ kind: "event", id: ev.id, title: U.tx(ev.title), when: (ev.date || "") + (ev.time ? " · " + ev.time : "") }); });
+    view.promotions.filter(function (p) { return p.showAsBanner !== false; }).slice(0, 3).forEach(function (p) { items.push({ kind: "promo", id: p.id, title: U.tx(p.name || p.title), when: "" }); });
+    return items.filter(function (i) { return i.title; });
+  }
   Z.views.website = {
     render: function (root) {
-      var c = store.doc.websiteContent;
+      var c = store.doc.websiteContent || {};
+      var news = websiteNewsItems(store.doc);
+      var newsHTML = news.length ? '<ul class="list">' + news.map(function (i) {
+        return '<li class="li" style="padding:8px 4px"><div class="grow"><b>' + esc(i.title) + "</b><small>" + esc(t(i.kind === "event" ? "nav_events" : "nav_promotions")) + (i.when ? " · " + esc(i.when) : "") + '</small></div><a class="btn btn-ghost btn-icon btn-sm" aria-label="' + esc(t("edit")) + '" href="#/' + (i.kind === "event" ? "events/" : "promotions/") + esc(i.id) + '">' + icon("edit", 15) + "</a></li>";
+      }).join("") + "</ul>" : '<div class="help">' + esc(t("wm_news_empty")) + "</div>";
       root.innerHTML = Z.pageHead({ icon: "website", eyebrow: t("grp_content"), title: t("nav_website"), sub: t("wm_sub"), actions: '<a class="btn" href="../zapfzone/" target="_blank" rel="noopener">' + icon("ext", 15) + esc(t("open_website")) + "</a>" }) +
         '<div class="cols-12"><div class="span-7 stack" id="wmForm">' +
-        card(t("wm_hero"), '<div class="notice info" style="margin-bottom:12px">' + icon("info", 16) + "<span>" + esc(t("wm_empty_keeps")) + "</span></div>" +
-          U.i18nFields("hero.kicker", t("wm_kicker"), c.hero && c.hero.kicker, { maxlength: 80 }) + U.i18nFields("hero.copy", t("wm_copy"), c.hero && c.hero.copy, { multiline: true, rows: 3, maxlength: 280 }) + U.i18nFields("hero.cta", t("wm_cta"), c.hero && c.hero.cta, { maxlength: 30 })) +
+        '<div class="notice info">' + icon("info", 16) + "<span>" + esc(t("wm_scope")) + ' <a href="' + SITE_CONFIG_URL + '" target="_blank" rel="noopener">config.js</a></span></div>' +
         card(t("wm_announcement"), '<div id="wmBan"></div>', { sub: t("pl_website_top"), actions: '<button class="btn btn-sm" data-badd="website-top">' + icon("plus", 14) + esc(t("banner_new")) + "</button>" }) +
-        card(t("wm_offers"), U.i18nFields("offersSection.title", t("title"), c.offersSection && c.offersSection.title, { maxlength: 60, help: t("wm_empty_keeps") }) + U.i18nFields("offersSection.sub", t("description"), c.offersSection && c.offersSection.sub, { maxlength: 160 }) +
-          '<div class="stack" style="gap:10px;margin-top:6px">' + U.sw("showExampleOffers", t("wm_example_offers"), c.showExampleOffers !== false) + U.sw("showPricesInKiosk", t("wm_kiosk_prices"), c.showPricesInKiosk === true) + "</div>" +
-          '<div class="help" style="margin-top:10px">' + esc(t("wm_offers_help")) + ' <a href="#/promotions">' + esc(t("nav_promotions")) + '</a> · <a href="#/events">' + esc(t("nav_events")) + "</a></div>") +
-        card(t("wm_sections"), '<div class="grid-2" style="gap:10px">' + SECTIONS.map(function (s) { return U.sw("sections." + s, t("sec_" + s), !c.sections || c.sections[s] !== false); }).join("") + '</div><div class="help" style="margin-top:10px">' + esc(t("wm_sections_help")) + "</div>") +
-        card(t("wm_contact"), '<div class="grid-2">' + U.field({ name: "contact.email", label: t("wm_email"), type: "email", value: c.contact && c.contact.email, optional: true, error: t("err_invalid") }) + "</div>" +
-          '<div class="lbl-t">' + esc(t("wm_social")) + '</div><div class="grid-3">' + ["instagram", "tiktok", "facebook"].map(function (s) { return U.field({ name: "social." + s, label: s.charAt(0).toUpperCase() + s.slice(1), value: c.social && c.social[s], optional: true, placeholder: "https://…", error: t("err_invalid") }); }).join("") + "</div>" +
-          U.i18nFields("footerNote", t("wm_footer"), c.footerNote, { maxlength: 160 })) +
+        card(t("wm_news"), newsHTML + '<div class="help" style="margin-top:10px">' + esc(t("wm_news_help")) + ' <a href="#/events">' + esc(t("nav_events")) + '</a> · <a href="#/promotions">' + esc(t("nav_promotions")) + "</a></div>", { sub: t("wm_news_sub") }) +
+        card(t("wm_social"), '<div class="grid-3">' + ["instagram", "tiktok", "facebook"].map(function (s) { return U.field({ name: "social." + s, label: ({ instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook" })[s], value: c.social && c.social[s], optional: true, placeholder: "https://…", error: t("err_invalid") }); }).join("") + '</div><div class="help">' + esc(t("wm_social_help")) + "</div>") +
         saveBar("website") +
         '</div><div class="span-5"><div class="sticky-pv" id="wmPv"></div></div></div>';
       var form = U.$("#wmForm", root);
-      U.bindLangTabs(form);
       function drawBan() { U.$("#wmBan", root).innerHTML = bannerList("website-top"); }
       drawBan();
       bindBannerList(root, "website-top", function () { drawBan(); reloadPv(); });
@@ -130,20 +140,12 @@
       U.$('[data-save-form="website"]', root).addEventListener("click", function () {
         var f = U.readForm(form), bad = false;
         U.$$(".field.err", form).forEach(function (x) { x.classList.remove("err"); });
-        var email = String((f.contact && f.contact.email) || "").trim();
-        if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { U.setErr(form, "contact.email", true); bad = true; }
-        ["instagram", "tiktok", "facebook"].forEach(function (s) { var v = String(f.social[s] || "").trim(); if (v && !/^https:\/\/[^\s<>"]+$/.test(v)) { U.setErr(form, "social." + s, true); bad = true; } });
+        var social = f.social || {};
+        ["instagram", "tiktok", "facebook"].forEach(function (s) { var v = String(social[s] || "").trim(); if (v && !/^https:\/\/[^\s<>"]+$/.test(v)) { U.setErr(form, "social." + s, true); bad = true; } });
         if (bad) { U.toast(t("err_fix_form"), "bad"); return; }
-        var sections = {}; SECTIONS.forEach(function (s) { sections[s] = !!f.sections[s]; });
         if (store.commit(function (d) {
           var w = d.websiteContent;
-          w.hero = { kicker: U.cleanI18n(f.hero.kicker), copy: U.cleanI18n(f.hero.copy), cta: U.cleanI18n(f.hero.cta) };
-          w.offersSection = { title: U.cleanI18n(f.offersSection.title), sub: U.cleanI18n(f.offersSection.sub) };
-          w.showExampleOffers = !!f.showExampleOffers; w.showPricesInKiosk = !!f.showPricesInKiosk;
-          w.sections = sections;
-          w.contact = { email: email };
-          w.social = { instagram: String(f.social.instagram || "").trim(), tiktok: String(f.social.tiktok || "").trim(), facebook: String(f.social.facebook || "").trim() };
-          w.footerNote = U.cleanI18n(f.footerNote);
+          w.social = { instagram: String(social.instagram || "").trim(), tiktok: String(social.tiktok || "").trim(), facebook: String(social.facebook || "").trim() };
           w.updatedAt = new Date().toISOString(); w.updatedBy = Z.adminName();
         }, "website.content", { name: t("nav_website") })) { U.toast(t("saved")); markDirty(root, false); reloadPv(); }
       });

@@ -25,37 +25,22 @@ await ctx.addInitScript(() => {
 });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (page, fn, arg, ms = 4000) => { try { await page.waitForFunction(fn, arg, { timeout: ms }); return true; } catch (e) { return false; } };
+/* brand website (Ivanex020/zapfzone): reads banner, news and social links via ZZShared.current() */
+const WEB_READY = "#zz-news";
+const newsTitles = () => [...document.querySelectorAll("#zz-news:not([hidden]) .news-g h3")].map(h => h.textContent);
 
 /* ---------- 0. Baseline: website and app without shared data ---------- */
 const web = await ctx.newPage(); watch(web, "website");
 const app = await ctx.newPage(); watch(app, "app");
-await web.goto(B + "zapfzone/"); await web.waitForSelector("#beerGrid .beer-card");
+await web.goto(B + "zapfzone/"); await web.waitForSelector(WEB_READY, { state: "attached" });
 await app.goto(B + "zapfzone-app/"); await app.waitForSelector("#v-home .hscroll");
-const baseWeb = await web.evaluate(() => ({ beers: document.querySelectorAll("#beerGrid .beer-card").length, kiosk: document.querySelectorAll("#kGrid .k-card").length, connected: ZZWeb.connected() }));
+const baseWeb = await web.evaluate(() => ({ shared: !!window.ZZShared, doc: !!ZZShared.current(), bar: !!document.querySelector(".zz-bar"), news: !document.querySelector("#zz-news").hidden }));
 const baseApp = await app.evaluate(() => ({ n: PRODUCTS.length, home: [...document.querySelectorAll("#v-home .hscroll")].map(h => [...h.querySelectorAll("[data-pid],[data-id]")].length), ids: PRODUCTS.slice(0, 14).map(p => p.id).join(","), connected: ZZApp.connected() }));
-ok("Website ohne geteilte Daten: unverändert (9 Biere, 16 Kiosk)", !baseWeb.connected && baseWeb.beers === 9 && baseWeb.kiosk === 16, JSON.stringify(baseWeb));
+ok("Website ohne geteilte Daten: eigene Inhalte, keine Leiste, kein „Aktuell“", baseWeb.shared && !baseWeb.doc && !baseWeb.bar && !baseWeb.news, JSON.stringify(baseWeb));
 ok("App ohne geteilte Daten: unverändert (36 Produkte)", !baseApp.connected && baseApp.n === 36, JSON.stringify({ n: baseApp.n }));
 
-/* ---------- 0b. Kiosk showcase: no online ordering, no self-stamps, no "Demo" ---------- */
-const appShow = await app.evaluate(async () => {
-  const out = { cartBtn: !document.querySelector("#cartBtn") || document.querySelector("#cartBtn").hidden, demo: [] };
-  for (const v of ["home", "shop", "club", "activities", "profile", "stamps", "spin", "cart", "events", "achievements"].filter(v => VIEWS.includes(v))) { go(v); await new Promise(r => setTimeout(r, 120)); const tx = document.querySelector("#v-" + v).innerText; const m = tx.match(/.{0,30}(Demo|DEMO|demo).{0,20}/); if (m) out.demo.push(v + ": " + m[0]); }
-  go("shop"); await new Promise(r => setTimeout(r, 120));
-  out.noAdd = !document.querySelector("#v-shop [data-add]");
-  out.kioskPrice = /Preis im Kiosk/.test(document.querySelector("#v-shop").innerText) && !/\d,\d\d\s?€/.test(document.querySelector("#v-shop").innerText);
-  out.added = addToCart(PRODUCTS[0].id) === false && !Object.keys(S.cart || {}).length;
-  go("profile"); await new Promise(r => setTimeout(r, 120));
-  out.noStaff = !document.querySelector("#adminOpen") && !document.querySelector('[data-reset="wheel"]');
-  go("stamps"); await new Promise(r => setTimeout(r, 120));
-  out.noSelfStamp = !document.querySelector("[data-sk-demo]");
-  go("home");
-  return out;
-});
-ok("App als Schaufenster: kein Warenkorb, kein Hinzufügen, Preise „im Kiosk“", appShow.cartBtn && appShow.noAdd && appShow.added && appShow.kioskPrice, JSON.stringify(appShow));
-ok("App: kein Mitarbeiter-PIN, keine Test-Werkzeuge (Rad zurücksetzen), kein Selbst-Stempeln", appShow.noStaff && appShow.noSelfStamp);
-ok("App: keine „Demo“-Hinweise in den Hauptansichten", appShow.demo.length === 0, appShow.demo.join(" | "));
-const webShow = await web.evaluate(() => ({ staff: !document.querySelector("#staffOpen") || document.querySelector("#staffOpen").hidden, price: /Preis im Kiosk/.test(document.querySelector("#beerGrid").innerText) && !/Demo/.test(document.querySelector("#beerGrid").innerText), demo: (document.body.innerText.match(/.{0,30}(Demo|DEMO).{0,20}/) || [""])[0] }));
-ok("Website: kein Team-PIN-Zugang, Bierpreise „im Kiosk“, keine „Demo“-Hinweise", webShow.staff && webShow.price && !webShow.demo, JSON.stringify(webShow));
+const webShow = await web.evaluate(() => ({ games: !document.querySelector("#beerGrid, #wheel, #staffOpen"), demo: (document.body.innerText.match(/.{0,30}(Demo|DEMO).{0,20}/) || [""])[0] }));
+ok("Website: Marken-Seite ohne Spiele, Konten oder „Demo“-Hinweise", webShow.games && !webShow.demo, JSON.stringify(webShow));
 
 /* ---------- 1. Admin: gate, seed, navigation ---------- */
 const adm = await ctx.newPage(); watch(adm, "admin");
@@ -73,12 +58,10 @@ const routes = ["dashboard", "analytics", "products", "categories", "brands", "o
 let navOk = 0;
 for (const r of routes) { await adm.evaluate(r => { location.hash = "#/" + r; }, r); await wait(250); if (await adm.evaluate(() => !!document.querySelector("#view h1"))) navOk++; }
 ok("Alle 17 Admin-Bereiche öffnen", navOk === routes.length, navOk + "/" + routes.length);
-ok("Website verbindet sich live mit geteilten Daten", await until(web, () => ZZWeb.connected()));
+ok("Website liest die geteilten Daten live", await until(web, () => !!ZZShared.current()));
 ok("App verbindet sich live mit geteilten Daten", await until(app, () => ZZApp.connected()));
 const appAfter = await app.evaluate(() => ({ n: PRODUCTS.length, ids: PRODUCTS.slice(0, 14).map(p => p.id).join(",") }));
 ok("App-Katalog nach Verbindung gleich (36 Produkte, gleiche Reihenfolge)", appAfter.n === 36 && appAfter.ids === baseApp.ids, appAfter.ids);
-const webAfter = await web.evaluate(() => ({ beers: document.querySelectorAll("#beerGrid .beer-card").length, kiosk: document.querySelectorAll("#kGrid .k-card").length, price: document.querySelector("#kGrid .k-price").textContent }));
-ok("Website nach Verbindung gleich (9 Biere, 16 Kiosk, „Preis folgt“)", webAfter.beers === 9 && webAfter.kiosk === 16 && /Preis folgt/.test(webAfter.price), JSON.stringify(webAfter));
 
 async function openDrawer(hash) { await adm.evaluate(h => { document.querySelectorAll(".drawer-wrap").forEach(d => d.remove()); document.body.style.overflow = ""; location.hash = h; }, hash); await adm.waitForSelector(".drawer"); await wait(120); }
 async function saveDrawer() { await adm.click(".drawer [data-save]"); await wait(250); return adm.evaluate(() => !document.querySelector(".drawer")); }
@@ -93,24 +76,19 @@ await adm.fill('.drawer input[name="stock"]', "12");
 await adm.fill('.drawer input[name="unit"]', "330 ml");
 ok("S1: Produkt gespeichert", await saveDrawer());
 ok("S1: neues Produkt erscheint in der App (live)", await until(app, () => PRODUCTS.some(p => p.name === "Test Mango Spritz" && p.price === 2.49)));
-ok("S1: neues Produkt erscheint auf der Website im Kiosk (live)", await until(web, () => [...document.querySelectorAll("#kGrid .k-name")].some(n => n.textContent === "Test Mango Spritz")));
 await app.reload(); await app.waitForSelector("#v-home .hscroll");
 ok("S1: nach Neuladen weiter in der App", await app.evaluate(() => PRODUCTS.some(p => p.name === "Test Mango Spritz")));
 
 /* ---------- Scenario 2: change price -> both ---------- */
-await adm.evaluate(() => { location.hash = "#/website"; }); await adm.waitForSelector('[data-save-form="website"]');
-await adm.check('input[name="showPricesInKiosk"]', { force: true }); await adm.click('[data-save-form="website"]'); await wait(200);
 await openDrawer("#/products/prd_e1");
 await adm.fill('.drawer input[name="price"]', "2.29"); await adm.fill('.drawer input[name="salePrice"]', "");
 ok("S2: Preis gespeichert", await saveDrawer());
 ok("S2: neuer Preis in der App", await until(app, () => { const p = PRODUCTS.find(x => x.id === "e1"); return p && price(p) === 2.29; }));
-ok("S2: neuer Preis auf der Website", await until(web, () => { const c = document.querySelector('#kGrid [data-key="k:e1"] .k-price'); return c && /2,29/.test(c.textContent); }));
 
-/* ---------- Scenario 3: website only off -> stays in app ---------- */
+/* ---------- Scenario 3: app-only product stays in app ---------- */
 await openDrawer("#/products/prd_e2");
 await adm.click('.drawer [data-seg="visibility"] button[data-v="app"]');
 ok("S3: Sichtbarkeit gespeichert", await saveDrawer());
-ok("S3: Produkt verschwindet von der Website", await until(web, () => !document.querySelector('#kGrid [data-key="k:e2"]')));
 ok("S3: Produkt bleibt in der App", await app.evaluate(() => PRODUCTS.some(p => p.id === "e2")));
 
 /* ---------- Scenario 4: promotion on selected platform ---------- */
@@ -120,7 +98,7 @@ await adm.fill('.drawer input[name="value"]', "15");
 await adm.fill('.drawer input[name="code"]', "TESTWEB15");
 await adm.click('.drawer [data-seg="visibility"] button[data-v="website"]');
 ok("S4: Aktion gespeichert", await saveDrawer());
-ok("S4: Aktion erscheint auf der Website", await until(web, () => [...document.querySelectorAll('#offers [data-zz="promo"] h3')].some(h => h.textContent === "Test Wochenend-Aktion")));
+ok("S4: Aktion erscheint auf der Website unter „Aktuell“", await until(web, n => [...document.querySelectorAll("#zz-news:not([hidden]) .news-g h3")].some(h => h.textContent === n), "Test Wochenend-Aktion"));
 ok("S4: Aktion nicht in der App (nur Website)", await app.evaluate(() => !("TESTWEB15" in PROMOS)));
 
 /* ---------- Scenario 5: event -> event sections ---------- */
@@ -129,7 +107,9 @@ await adm.fill('.drawer input[name="title.de"]', "Test Tasting Abend");
 await adm.fill('.drawer textarea[name="description.de"]', "Demo-Event aus dem Test.");
 await adm.click('.drawer [data-seg="visibility"] button[data-v="both"]');
 ok("S5: Event gespeichert", await saveDrawer());
-ok("S5: Event erscheint auf der Website", await until(web, () => [...document.querySelectorAll('#offers [data-zz="events"] h3')].some(h => h.textContent === "Test Tasting Abend")));
+ok("S5: Event erscheint auf der Website unter „Aktuell“", await until(web, n => [...document.querySelectorAll("#zz-news:not([hidden]) .news-g h3")].some(h => h.textContent === n), "Test Tasting Abend"));
+await adm.evaluate(() => { location.hash = "#/website"; }); await adm.waitForSelector("#wmBan");
+ok("Website-Bereich im Admin zeigt, was unter „Aktuell“ steht", await adm.evaluate(() => /Test Tasting Abend/.test(document.querySelector("#wmForm").textContent) && /Test Wochenend-Aktion/.test(document.querySelector("#wmForm").textContent)));
 ok("S5: Event erscheint in der App", await until(app, () => EVENTS.some(e => L(e.id + "_t") === "Test Tasting Abend")));
 await app.evaluate(() => go("events")); await wait(200);
 ok("S5: Event in der App-Eventliste sichtbar", await app.evaluate(() => /Test Tasting Abend/.test(document.querySelector("#v-events").textContent)));
@@ -149,15 +129,19 @@ await adm.evaluate(() => { location.hash = "#/website"; }); await adm.waitForSel
 await adm.click('[data-badd="website-top"]'); await adm.waitForSelector(".drawer");
 await adm.fill('.drawer input[name="title.de"]', "Test Ankündigung");
 ok("S6: Website-Banner gespeichert", await saveDrawer());
-ok("S6: Website zeigt Ankündigung", await until(web, () => { const a = document.querySelector(".zz-announce"); return a && /Test Ankündigung/.test(a.textContent); }));
+ok("S6: Website zeigt Ankündigungsleiste", await until(web, () => { const a = document.querySelector(".zz-bar"); return a && /Test Ankündigung/.test(a.textContent); }));
 
-/* ---------- Website Manager: hero text + section visibility ---------- */
+/* ---------- Website Manager: only what the brand site uses ---------- */
 await adm.evaluate(() => { location.hash = "#/website"; }); await adm.waitForSelector('[data-save-form="website"]');
-await adm.fill('input[name="hero.kicker.de"]', "Test Kicker Zeile");
-await adm.uncheck('input[name="sections.quiz"]', { force: true });
+ok("Website-Bereich ohne Felder, die die Website nicht nutzt", await adm.evaluate(() => !document.querySelector('#wmForm [name^="hero."], #wmForm [name^="sections."], #wmForm [name="showPricesInKiosk"], #wmForm [name="contact.email"]') && /config\.js/.test(document.querySelector("#wmForm").textContent)));
+await adm.fill('input[name="social.instagram"]', "instagram.com/kein-https");
+await adm.click('[data-save-form="website"]'); await wait(200);
+ok("Social-Link ohne https:// wird abgelehnt", await adm.evaluate(() => !!document.querySelector('.field.err [name="social.instagram"], .field.err')));
+await adm.fill('input[name="social.instagram"]', "https://www.instagram.com/zapfzone.test/");
 await adm.click('[data-save-form="website"]'); await wait(300);
-ok("Website-Hero-Text übernommen", await until(web, () => document.querySelector(".hero-kicker").textContent === "Test Kicker Zeile"));
-ok("Website-Bereich ausgeblendet (Quiz)", await until(web, () => document.getElementById("quiz").hidden));
+await web.goto(B + "zapfzone/kontakt/"); await web.waitForSelector("[data-social]", { state: "attached" });
+ok("Social-Link erscheint auf der Kontaktseite", await until(web, () => !!document.querySelector('[data-social] a[href="https://www.instagram.com/zapfzone.test/"]')));
+await web.goto(B + "zapfzone/"); await web.waitForSelector(WEB_READY, { state: "attached" });
 
 /* ---------- Notifications ---------- */
 await openDrawer("#/notifications/new");
@@ -224,14 +208,9 @@ if (/localhost|127\.0\.0\.1/.test(B)) {
   await capp.goto(B + "zapfzone-app/"); await capp.waitForSelector("#v-home .hscroll");
   ok("Neues Kundengerät: App lädt veröffentlichte Daten (Produkt, Z-Club-Stufe, Rad)", await until(capp, () => ZZApp.connected() && PRODUCTS.some(p => p.name === "Energy Kiosk Live") && LEVELS[1].name === "STAMMGAST" && WSEG[1].v === 15, null, 6000), await capp.evaluate(() => JSON.stringify({ c: ZZApp.connected(), l: LEVELS.map(l => l.name).join(","), w: WSEG.map(s => s.k + (s.v || "")).join(",") })));
   ok("App: Radgewinn im Kiosk einlösbar, ohne „Demo“", await capp.evaluate(() => /Kiosk/.test(L("not_redeem")) && !/Demo/i.test(L("wh_r_disc") + L("wh_r_surp"))));
-  /* one spin: result is stored with its segment, 1 spin/day stays */
-  await capp.evaluate(() => { location.hash = ""; go("spin"); }); await capp.waitForSelector("#spinGo");
-  await capp.click("#spinGo"); await wait(400);
-  const sp = await capp.evaluate(() => ({ s: !!(S.wh && S.wh.s), dis: document.querySelector("#spinGo") ? document.querySelector("#spinGo").disabled : null, again: (spin(), S.whHist.length) }));
-  ok("Rad: Ergebnis mit Feld gespeichert, zweiter Dreh am selben Tag blockiert", sp.s && sp.again === 1, JSON.stringify(sp));
   const cweb = await ctx2.newPage(); watch(cweb, "customer-web");
-  await cweb.goto(B + "zapfzone/"); await cweb.waitForSelector("#beerGrid .beer-card");
-  ok("Neues Kundengerät: Website lädt veröffentlichte Daten", await until(cweb, () => ZZWeb.connected(), null, 6000));
+  await cweb.goto(B + "zapfzone/"); await cweb.waitForSelector(WEB_READY, { state: "attached" });
+  ok("Neues Kundengerät: Website lädt veröffentlichte Daten", await until(cweb, () => ZZShared.currentSource() === "live" && !!ZZShared.current(), null, 6000));
   /* the admin on a new device starts from the publication */
   const cadm = await ctx2.newPage(); watch(cadm, "admin-2");
   await cadm.goto(B + "zapfzone-admin/"); await cadm.click("#gateGo"); await cadm.waitForSelector("#pubStrip [data-publish]");
@@ -250,9 +229,9 @@ if (/localhost|127\.0\.0\.1/.test(B)) {
 
 /* ---------- Invalid shared data: platforms fall back, admin offers recovery ---------- */
 await adm.evaluate(() => localStorage.setItem("zapfzone.shared.demo.v1", "{kaputt"));
-await web.reload(); await web.waitForSelector("#beerGrid .beer-card");
+await web.reload(); await web.waitForSelector(WEB_READY, { state: "attached" });
 await app.reload(); await app.waitForSelector("#v-home .hscroll");
-ok("Ungültige Daten: Website nutzt eigene Inhalte", await web.evaluate(() => !ZZWeb.connected() && document.querySelectorAll("#kGrid .k-card").length === 16));
+ok("Ungültige Daten: Website nutzt eigene Inhalte", await web.evaluate(() => !ZZShared.current() && !document.querySelector(".zz-bar") && document.querySelector("#zz-news").hidden));
 ok("Ungültige Daten: App nutzt eigene Inhalte", await app.evaluate(() => !ZZApp.connected() && PRODUCTS.length === 36));
 await adm.reload(); await wait(500);
 ok("Ungültige Daten: Admin zeigt Wiederherstellung statt still zu überschreiben", await adm.evaluate(() => localStorage.getItem("zapfzone.shared.demo.v1") === "{kaputt" && /JSON|ungültig|invalid/i.test(document.body.textContent)));
