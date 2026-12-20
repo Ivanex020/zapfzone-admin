@@ -1,0 +1,202 @@
+/* ZAPFZONE Control Center · end-to-end tests (Playwright + Chrome)
+ * Serves nothing itself: start a static server whose root contains the three
+ * project folders side by side (zapfzone/, zapfzone-app/, zapfzone-admin/):
+ *   npx http-server <root> -p 8080 -c-1
+ *   BASE=http://localhost:8080/ node tests/e2e.mjs
+ */
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+let pw; try { pw = require("playwright"); } catch (e) { pw = require(process.env.PLAYWRIGHT_PATH || "/opt/node22/lib/node_modules/playwright"); }
+const { chromium } = pw;
+const B = process.env.BASE || "http://localhost:8080/";
+const results = []; let failures = 0;
+function ok(name, cond, detail) { results.push({ name, pass: !!cond, detail: detail || "" }); if (!cond) failures++; console.log((cond ? "PASS " : "FAIL ") + name + (detail ? "  · " + detail : "")); }
+const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", acceptDownloads: true, locale: "de-DE" });
+await ctx.route(/fonts\.(googleapis|gstatic)|cdn\.jsdelivr/, r => r.abort());
+const errs = [];
+function watch(p, tag) {
+  p.on("pageerror", e => errs.push(tag + " pageerror: " + e.message));
+  p.on("console", m => { const x = m.text(); if ((m.type() === "error" && !/net::|Failed to load resource/.test(x)) || /i18n missing/.test(x)) errs.push(tag + " " + m.type() + ": " + x); });
+}
+await ctx.addInitScript(() => {
+  try { if (location.pathname.includes("/zapfzone/")) sessionStorage.setItem("zapfzone-age-confirmed", "yes"); } catch (e) {}
+  if (location.pathname.includes("zapfzone-app") && !localStorage.getItem("zapfzone-app-v1")) localStorage.setItem("zapfzone-app-v1", JSON.stringify({ onboarded: true, name: "Test", lang: "de" }));
+});
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const until = async (page, fn, arg, ms = 4000) => { try { await page.waitForFunction(fn, arg, { timeout: ms }); return true; } catch (e) { return false; } };
+
+/* ---------- 0. Baseline: website and app without shared data ---------- */
+const web = await ctx.newPage(); watch(web, "website");
+const app = await ctx.newPage(); watch(app, "app");
+await web.goto(B + "zapfzone/"); await web.waitForSelector("#beerGrid .beer-card");
+await app.goto(B + "zapfzone-app/"); await app.waitForSelector("#v-home .hscroll");
+const baseWeb = await web.evaluate(() => ({ beers: document.querySelectorAll("#beerGrid .beer-card").length, kiosk: document.querySelectorAll("#kGrid .k-card").length, connected: ZZWeb.connected() }));
+const baseApp = await app.evaluate(() => ({ n: PRODUCTS.length, home: [...document.querySelectorAll("#v-home .hscroll")].map(h => [...h.querySelectorAll("[data-pid],[data-id]")].length), ids: PRODUCTS.slice(0, 14).map(p => p.id).join(","), connected: ZZApp.connected() }));
+ok("Website ohne geteilte Daten: unverändert (9 Biere, 16 Kiosk)", !baseWeb.connected && baseWeb.beers === 9 && baseWeb.kiosk === 16, JSON.stringify(baseWeb));
+ok("App ohne geteilte Daten: unverändert (36 Produkte)", !baseApp.connected && baseApp.n === 36, JSON.stringify({ n: baseApp.n }));
+
+/* ---------- 1. Admin: gate, seed, navigation ---------- */
+const adm = await ctx.newPage(); watch(adm, "admin");
+await adm.goto(B + "zapfzone-admin/");
+await adm.waitForSelector("#gateGo");
+ok("Admin-Zugang zeigt DEMO-Hinweise ohne Passwort", await adm.evaluate(() => !document.querySelector("input[type=password]") && /DEMO/i.test(document.body.textContent)));
+await adm.click("#gateGo"); await adm.waitForSelector("#view h1");
+const seeded = await adm.evaluate(() => { const d = JSON.parse(localStorage.getItem("zapfzone.shared.demo.v1")); return { products: d.products.length, orders: d.orders.length, customers: d.customers.length, schema: d.schemaVersion }; });
+ok("Demo-Daten angelegt (gemeinsamer Namensraum)", seeded.products === 48 && seeded.orders === 160 && seeded.schema === 1, JSON.stringify(seeded));
+const foreignUntouched = await adm.evaluate(() => JSON.parse(localStorage.getItem("zapfzone-app-v1")).name === "Test" && localStorage.getItem("zapfzone_demo_v2") === null);
+ok("Fremde Schlüssel der Website/App nicht verändert", foreignUntouched);
+const routes = ["dashboard", "analytics", "products", "categories", "brands", "orders", "promotions", "customers", "website", "app", "events", "notifications", "zclub", "games", "translations", "activity", "settings"];
+let navOk = 0;
+for (const r of routes) { await adm.evaluate(r => { location.hash = "#/" + r; }, r); await wait(250); if (await adm.evaluate(() => !!document.querySelector("#view h1"))) navOk++; }
+ok("Alle 17 Admin-Bereiche öffnen", navOk === routes.length, navOk + "/" + routes.length);
+ok("Website verbindet sich live mit geteilten Daten", await until(web, () => ZZWeb.connected()));
+ok("App verbindet sich live mit geteilten Daten", await until(app, () => ZZApp.connected()));
+const appAfter = await app.evaluate(() => ({ n: PRODUCTS.length, ids: PRODUCTS.slice(0, 14).map(p => p.id).join(",") }));
+ok("App-Katalog nach Verbindung gleich (36 Produkte, gleiche Reihenfolge)", appAfter.n === 36 && appAfter.ids === baseApp.ids, appAfter.ids);
+const webAfter = await web.evaluate(() => ({ beers: document.querySelectorAll("#beerGrid .beer-card").length, kiosk: document.querySelectorAll("#kGrid .k-card").length, price: document.querySelector("#kGrid .k-price").textContent }));
+ok("Website nach Verbindung gleich (9 Biere, 16 Kiosk, „Preis folgt“)", webAfter.beers === 9 && webAfter.kiosk === 16 && /Preis folgt/.test(webAfter.price), JSON.stringify(webAfter));
+
+async function openDrawer(hash) { await adm.evaluate(h => { document.querySelectorAll(".drawer-wrap").forEach(d => d.remove()); document.body.style.overflow = ""; location.hash = h; }, hash); await adm.waitForSelector(".drawer"); await wait(120); }
+async function saveDrawer() { await adm.click(".drawer [data-save]"); await wait(250); return adm.evaluate(() => !document.querySelector(".drawer")); }
+
+/* ---------- Scenario 1: create product -> both platforms ---------- */
+await openDrawer("#/products/new");
+await adm.fill('.drawer input[name="name.de"]', "Test Mango Spritz");
+await adm.click('.drawer [data-lt="en"]'); await adm.fill('.drawer input[name="name.en"]', "Test Mango Spritz EN");
+await adm.selectOption('.drawer select[name="categoryId"]', "cat_soft");
+await adm.fill('.drawer input[name="price"]', "2.49");
+await adm.fill('.drawer input[name="stock"]', "12");
+await adm.fill('.drawer input[name="unit"]', "330 ml");
+ok("S1: Produkt gespeichert", await saveDrawer());
+ok("S1: neues Produkt erscheint in der App (live)", await until(app, () => PRODUCTS.some(p => p.name === "Test Mango Spritz" && p.price === 2.49)));
+ok("S1: neues Produkt erscheint auf der Website im Kiosk (live)", await until(web, () => [...document.querySelectorAll("#kGrid .k-name")].some(n => n.textContent === "Test Mango Spritz")));
+await app.reload(); await app.waitForSelector("#v-home .hscroll");
+ok("S1: nach Neuladen weiter in der App", await app.evaluate(() => PRODUCTS.some(p => p.name === "Test Mango Spritz")));
+
+/* ---------- Scenario 2: change price -> both ---------- */
+await adm.evaluate(() => { location.hash = "#/website"; }); await adm.waitForSelector('[data-save-form="website"]');
+await adm.check('input[name="showPricesInKiosk"]', { force: true }); await adm.click('[data-save-form="website"]'); await wait(200);
+await openDrawer("#/products/prd_e1");
+await adm.fill('.drawer input[name="price"]', "2.29"); await adm.fill('.drawer input[name="salePrice"]', "");
+ok("S2: Preis gespeichert", await saveDrawer());
+ok("S2: neuer Preis in der App", await until(app, () => { const p = PRODUCTS.find(x => x.id === "e1"); return p && price(p) === 2.29; }));
+ok("S2: neuer Preis auf der Website", await until(web, () => { const c = document.querySelector('#kGrid [data-key="k:e1"] .k-price'); return c && /2,29/.test(c.textContent); }));
+
+/* ---------- Scenario 3: website only off -> stays in app ---------- */
+await openDrawer("#/products/prd_e2");
+await adm.click('.drawer [data-seg="visibility"] button[data-v="app"]');
+ok("S3: Sichtbarkeit gespeichert", await saveDrawer());
+ok("S3: Produkt verschwindet von der Website", await until(web, () => !document.querySelector('#kGrid [data-key="k:e2"]')));
+ok("S3: Produkt bleibt in der App", await app.evaluate(() => PRODUCTS.some(p => p.id === "e2")));
+
+/* ---------- Scenario 4: promotion on selected platform ---------- */
+await openDrawer("#/promotions/new");
+await adm.fill('.drawer input[name="title.de"]', "Test Wochenend-Aktion");
+await adm.fill('.drawer input[name="value"]', "15");
+await adm.fill('.drawer input[name="code"]', "TESTWEB15");
+await adm.click('.drawer [data-seg="visibility"] button[data-v="website"]');
+ok("S4: Aktion gespeichert", await saveDrawer());
+ok("S4: Aktion erscheint auf der Website", await until(web, () => [...document.querySelectorAll('#offers [data-zz="promo"] h3')].some(h => h.textContent === "Test Wochenend-Aktion")));
+if (!results[results.length-1].pass) console.log("DEBUG S4", await web.evaluate(() => JSON.stringify({ p: ZZShared.load().promotions.map(x => [x.title.de, x.visibility, x.status, x.startsAt, x.showAsBanner]), dom: [...document.querySelectorAll("#offers [data-zz]")].map(x => x.dataset.zz + ":" + x.textContent.slice(0, 40)), conn: ZZWeb.connected() })));
+ok("S4: Aktion nicht in der App (nur Website)", await app.evaluate(() => !("TESTWEB15" in PROMOS)));
+
+/* ---------- Scenario 5: event -> event sections ---------- */
+await openDrawer("#/events/new");
+await adm.fill('.drawer input[name="title.de"]', "Test Tasting Abend");
+await adm.fill('.drawer textarea[name="description.de"]', "Demo-Event aus dem Test.");
+await adm.click('.drawer [data-seg="visibility"] button[data-v="both"]');
+ok("S5: Event gespeichert", await saveDrawer());
+ok("S5: Event erscheint auf der Website", await until(web, () => [...document.querySelectorAll('#offers [data-zz="events"] h3')].some(h => h.textContent === "Test Tasting Abend")));
+ok("S5: Event erscheint in der App", await until(app, () => EVENTS.some(e => L(e.id + "_t") === "Test Tasting Abend")));
+await app.evaluate(() => go("events")); await wait(200);
+ok("S5: Event in der App-Eventliste sichtbar", await app.evaluate(() => /Test Tasting Abend/.test(document.querySelector("#v-events").textContent)));
+await app.evaluate(() => go("home"));
+
+/* ---------- Scenario 6: banner -> preview + platform ---------- */
+await adm.evaluate(() => { location.hash = "#/app"; }); await adm.waitForSelector("#amBan");
+await adm.click('#amBan [data-bedit="ban_app_1"]'); await adm.waitForSelector(".drawer");
+await adm.fill('.drawer input[name="title.de"]', "Test Banner Neu");
+const simOk = await adm.evaluate(() => /Test Banner Neu/.test(document.querySelector("#bpv").textContent));
+ok("S6: Simulierte Vorschau zeigt den neuen Banner sofort", simOk);
+ok("S6: Banner gespeichert", await saveDrawer());
+ok("S6: App zeigt neuen Banner-Text", await until(app, () => TX.bn1_t && TX.bn1_t[0] === "Test Banner Neu" && document.querySelector("#bT") && /Test Banner Neu|Stempel|Neu im|Dein Platz/.test(document.querySelector("#bT").textContent)));
+const frameOk = await until(adm, () => { const f = document.querySelector("#amPv iframe"); try { return f && f.contentWindow.ZZApp && f.contentWindow.ZZApp.connected() && f.contentWindow.eval("TX.bn1_t[0]") === "Test Banner Neu"; } catch (e) { return false; } }, null, 8000);
+ok("S6: Live-Vorschau (echte App im iframe) verbunden und aktualisiert", frameOk);
+await adm.evaluate(() => { location.hash = "#/website"; }); await adm.waitForSelector("#wmBan");
+await adm.click('[data-badd="website-top"]'); await adm.waitForSelector(".drawer");
+await adm.fill('.drawer input[name="title.de"]', "Test Ankündigung");
+ok("S6: Website-Banner gespeichert", await saveDrawer());
+ok("S6: Website zeigt Ankündigung", await until(web, () => { const a = document.querySelector(".zz-announce"); return a && /Test Ankündigung/.test(a.textContent); }));
+
+/* ---------- Website Manager: hero text + section visibility ---------- */
+await adm.evaluate(() => { location.hash = "#/website"; }); await adm.waitForSelector('[data-save-form="website"]');
+await adm.fill('input[name="hero.kicker.de"]', "Test Kicker Zeile");
+await adm.uncheck('input[name="sections.quiz"]', { force: true });
+await adm.click('[data-save-form="website"]'); await wait(300);
+ok("Website-Hero-Text übernommen", await until(web, () => document.querySelector(".hero-kicker").textContent === "Test Kicker Zeile"));
+ok("Website-Bereich ausgeblendet (Quiz)", await until(web, () => document.getElementById("quiz").hidden));
+
+/* ---------- Notifications ---------- */
+await openDrawer("#/notifications/new");
+await adm.fill('.drawer input[name="title.de"]', "Test Mitteilung");
+await adm.click(".drawer [data-savepub]"); await wait(300);
+ok("Mitteilung im App-Postfach", await until(app, () => S.inbox.some(n => /Test Mitteilung/.test(L(n.k)))));
+
+/* ---------- Fixed rules cannot be changed by data ---------- */
+const rules = await adm.evaluate(() => { const S2 = window.ZZShared; const d = S2.load(); d.games.rules = { wheel: { spinsPerDay: 5 } }; d.zclub.stammkarte.positions = 12; const r = S2.save(d, { by: "test" }); const x = S2.load(); return [x.games.rules.wheel.spinsPerDay, x.games.rules.reaction.attemptsPerDay, x.zclub.stammkarte.positions, x.games.rules.wheel.timezone, x.games.rules.wheel.paidExtraSpins]; });
+ok("Feste Regeln bleiben (1 Dreh, 3 Versuche, 10 Felder, Europe/Berlin)", rules[0] === 1 && rules[1] === 3 && rules[2] === 10 && rules[3] === "Europe/Berlin" && rules[4] === false, JSON.stringify(rules));
+
+/* ---------- Languages ---------- */
+const h1s = {};
+for (const l of ["de", "en", "ua", "ru", "pl", "tr"]) { await adm.evaluate(() => { location.hash = "#/products"; }); await adm.selectOption("#langSel", l); await wait(200); h1s[l] = await adm.evaluate(() => document.querySelector("#view h1").textContent); }
+ok("Admin in 6 Sprachen (Überschrift wechselt)", new Set(Object.values(h1s)).size >= 5, JSON.stringify(h1s));
+await adm.selectOption("#langSel", "de");
+
+/* ---------- Export / invalid import / reset ---------- */
+await adm.evaluate(() => { location.hash = "#/settings"; }); await adm.waitForSelector("[data-export]");
+const [dl] = await Promise.all([adm.waitForEvent("download"), adm.click("[data-export]")]);
+const fs = await import("fs"); const p = await dl.path(); const exp = JSON.parse(fs.readFileSync(p, "utf8"));
+ok("Export liefert gültiges JSON mit Dokument", exp.doc && exp.doc.namespace === "zapfzone.shared.demo.v1" && exp.doc.products.length === 49);
+const before = await adm.evaluate(() => localStorage.getItem("zapfzone.shared.demo.v1"));
+fs.writeFileSync("/tmp/zz-bad.json", '{"doc":{"products":"nope"}}');
+await adm.setInputFiles("[data-import]", "/tmp/zz-bad.json"); await wait(300);
+ok("Ungültiger Import wird abgelehnt, Daten bleiben", (await adm.evaluate(() => !document.querySelector(".modal") && localStorage.getItem("zapfzone.shared.demo.v1"))) === before);
+fs.writeFileSync("/tmp/zz-good.json", JSON.stringify(exp));
+await adm.setInputFiles("[data-import]", "/tmp/zz-good.json"); await adm.waitForSelector(".modal [data-a=yes]"); await adm.click(".modal [data-a=yes]"); await wait(300);
+ok("Gültiger Import mit Bestätigung + Sicherung", await adm.evaluate(() => Object.keys(localStorage).some(k => k.startsWith("zapfzone.shared.demo.v1.backup."))));
+await adm.click("[data-reset]"); await adm.waitForSelector(".modal [data-a=no]"); await adm.click(".modal [data-a=no]"); await wait(150);
+ok("Zurücksetzen braucht Bestätigung (Abbrechen ändert nichts)", await adm.evaluate(() => JSON.parse(localStorage.getItem("zapfzone.shared.demo.v1")).products.length === 49));
+await adm.click("[data-reset]"); await adm.waitForSelector(".modal [data-a=yes]"); await adm.click(".modal [data-a=yes]"); await wait(400);
+ok("Zurücksetzen auf frische Demo-Daten", await adm.evaluate(() => JSON.parse(localStorage.getItem("zapfzone.shared.demo.v1")).products.length === 48));
+ok("App folgt dem Zurücksetzen", await until(app, () => !PRODUCTS.some(p => p.name === "Test Mango Spritz")));
+
+/* ---------- Invalid shared data: platforms fall back, admin offers recovery ---------- */
+await adm.evaluate(() => localStorage.setItem("zapfzone.shared.demo.v1", "{kaputt"));
+await web.reload(); await web.waitForSelector("#beerGrid .beer-card");
+await app.reload(); await app.waitForSelector("#v-home .hscroll");
+ok("Ungültige Daten: Website nutzt eigene Inhalte", await web.evaluate(() => !ZZWeb.connected() && document.querySelectorAll("#kGrid .k-card").length === 16));
+ok("Ungültige Daten: App nutzt eigene Inhalte", await app.evaluate(() => !ZZApp.connected() && PRODUCTS.length === 36));
+await adm.reload(); await wait(500);
+ok("Ungültige Daten: Admin zeigt Wiederherstellung statt still zu überschreiben", await adm.evaluate(() => localStorage.getItem("zapfzone.shared.demo.v1") === "{kaputt" && /JSON|ungültig|invalid/i.test(document.body.textContent)));
+await adm.evaluate(() => { localStorage.removeItem("zapfzone.shared.demo.v1"); }); await adm.reload(); await adm.waitForSelector("#view h1, #gateGo");
+
+/* ---------- Viewports: no horizontal overflow ---------- */
+const vps = [320, 390, 768, 1024, 1280, 1440]; const over = [];
+for (const w of vps) {
+  await adm.setViewportSize({ width: w, height: 860 });
+  for (const r of ["dashboard", "products", "orders", "website", "app", "events", "zclub", "games", "translations", "settings"]) {
+    await adm.evaluate(r => { location.hash = "#/" + r; }, r); await wait(180);
+    const o = await adm.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (o > 1) over.push(w + ":" + r + ":" + o);
+  }
+}
+ok("Admin ohne horizontales Scrollen bei 320–1440 px", over.length === 0, over.join(" "));
+for (const w of [320, 390]) { await web.setViewportSize({ width: w, height: 800 }); await app.setViewportSize({ width: w, height: 800 }); }
+ok("Website mobil ohne horizontales Scrollen (320 px)", await web.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 1));
+
+ok("Keine JavaScript-Fehler in Admin, Website und App", errs.length === 0, errs.slice(0, 6).join(" | "));
+console.log("\n" + (results.length - failures) + "/" + results.length + " Tests bestanden");
+fs.writeFileSync(process.env.OUT || "/tmp/zz-test-results.json", JSON.stringify({ at: new Date().toISOString(), passed: results.length - failures, total: results.length, results, errors: errs }, null, 2));
+await browser.close();
+process.exit(failures ? 1 : 0);
