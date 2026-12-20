@@ -44,6 +44,8 @@ async function login(p, email) {
   const cust = await user('kunde-' + run + '@example.test', 'Mia');
   const boss = await user('chef-' + run + '@example.test', 'Ivan');
   await db.query("insert into admin_users(user_id, role) values ($1,'admin')", [boss.id]);
+  ok((await db.query("select count(*)::int n from coupons")).rows[0].n === 0, 'database starts without test coupons');
+  await db.query("insert into coupons(code, percent_off, is_test) values ('ZONE10', 10, true)");
   // a demo order by the customer (through the real RPC, with the customer's token)
   const ord = await fetch(REST + '/rpc/create_demo_order', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cust.token, apikey: key },
     body: JSON.stringify({ p_fulfillment: 'pickup', p_slot: 'heute 18:00', p_contact: { name: 'Mia', phone: '+49 151 000000' }, p_address: null, p_items: [{ product_id: 'e1', qty: 2 }], p_coupon: null }) }).then(r => r.json());
@@ -136,7 +138,9 @@ async function login(p, email) {
   await p.fill('#cpCode', 'x'); await p.click('#cpF button[type=submit]'); await p.waitForTimeout(200);
   await p.fill('#cpCode', 'sommer20'); await p.fill('#cpPct', '20'); await p.fill('#cpDesc', 'Sommer'); await p.click('#cpF button[type=submit]'); await p.waitForTimeout(900);
   let cp = (await db.query("select * from coupons where code='SOMMER20'")).rows[0];
-  ok(cp && cp.percent_off === 20 && cp.active && cp.is_test, 'coupon SOMMER20 created (upper-cased, active, test)');
+  ok(cp && cp.percent_off === 20 && cp.active && !cp.is_test, 'own coupon SOMMER20 created (upper-cased, active, real)');
+  const chk = await fetch(REST + '/rpc/check_coupon', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cust.token, apikey: key }, body: JSON.stringify({ p_code: 'sommer20' }) }).then(r => r.json());
+  ok(chk && chk.percent_off === 20, 'customer app accepts the new code (check_coupon)');
   ok((await db.query("select 1 from coupons where code='X'")).rowCount === 0, 'invalid code refused');
   await p.click('[data-cpact="SOMMER20"]', { force: true }); await p.waitForTimeout(800);
   ok((await db.query("select active from coupons where code='SOMMER20'")).rows[0].active === false, 'coupon switched off');
