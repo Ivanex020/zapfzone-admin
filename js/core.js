@@ -75,6 +75,7 @@
   var views = {};
   var NAV = [
     { g: "grp_overview", items: [["dashboard", "nav_dashboard", "dashboard"], ["analytics", "nav_analytics", "analytics"]] },
+    { g: "grp_server", items: [["server", "nav_server", "database"]] },
     { g: "grp_catalog", items: [["products", "nav_products", "products"], ["categories", "nav_categories", "categories"], ["brands", "nav_brands", "brands"]] },
     { g: "grp_sales", items: [["orders", "nav_orders", "orders"], ["promotions", "nav_promotions", "promotions"], ["customers", "nav_customers", "customers"]] },
     { g: "grp_content", items: [["website", "nav_website", "website"], ["app", "nav_app", "app"], ["events", "nav_events", "events"], ["notifications", "nav_notifications", "notifications"]] },
