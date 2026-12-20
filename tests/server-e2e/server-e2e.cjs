@@ -80,11 +80,11 @@ async function login(p, email) {
   await p.waitForSelector('#kAmt', { timeout: 6000 });
   ok(/Mia/.test(await p.textContent('#kAcc')) && (await p.inputValue('#kMember')) === cust.member, 'QR payload resolves to the member card');
   await p.fill('#kAmt', '12.80'); await p.fill('#kRef', 'BON-7');
-  ok((await p.inputValue('#kPts')) === '12' && /12 Z-Points buchen/.test(await p.textContent('#kGo')), 'points from amount × rate (12.80 € → 12)');
-  await p.click('#kGo'); await p.waitForFunction(() => document.querySelector('#accPts') && document.querySelector('#accPts').textContent === '12', null, { timeout: 6000 });
+  ok((await p.inputValue('#kPts')) === '128' && /128 Z-Points buchen/.test(await p.textContent('#kGo')), 'default rate 10 per € (12.80 € → 128)');
+  await p.click('#kGo'); await p.waitForFunction(() => document.querySelector('#accPts') && document.querySelector('#accPts').textContent === '128', null, { timeout: 6000 });
   let z = (await db.query('select points, lifetime_points from zclub_accounts where user_id=$1', [cust.id])).rows[0];
   let tx = (await db.query('select delta, source, ref, created_by from zclub_transactions where user_id=$1 order by created_at', [cust.id])).rows;
-  ok(z.points === 12 && z.lifetime_points === 12, 'server balance 12 after booking');
+  ok(z.points === 128 && z.lifetime_points === 128, 'server balance 128 after booking');
   ok(tx.length === 1 && tx[0].source === 'purchase' && tx[0].ref === 'BON-7' && tx[0].created_by === boss.id, 'transaction logged with source, receipt and admin id');
 
   // 2. Customers: list, drawer, correction, coupon, personal message
@@ -92,13 +92,13 @@ async function login(p, email) {
   ok((await p.$$('#cuT tbody tr')).length === 2, 'customer list shows 2 accounts');
   ok(!(await p.textContent('#cuT')).includes('@example.test'), 'no e-mail addresses on the page');
   await p.fill('#cuT .rt-search', 'Mia'); await p.click('#cuT tbody tr'); await p.waitForSelector('#cuDelta', { timeout: 6000 });
-  await p.fill('#cuDelta', '-20'); await p.selectOption('#cuSrc', 'correction'); await p.fill('#cuReason', 'Test zu viel');
+  await p.fill('#cuDelta', '-200'); await p.selectOption('#cuSrc', 'correction'); await p.fill('#cuReason', 'Test zu viel');
   await p.click('#cuAdj button[type=submit]'); await p.waitForTimeout(900);
   z = (await db.query('select points from zclub_accounts where user_id=$1', [cust.id])).rows[0];
-  ok(z.points === 12, 'negative balance refused by server (still 12)');
+  ok(z.points === 128, 'negative balance refused by server (still 128)');
   await p.fill('#cuDelta', '-2'); await p.click('#cuAdj button[type=submit]'); await p.waitForTimeout(900);
   z = (await db.query('select points, lifetime_points from zclub_accounts where user_id=$1', [cust.id])).rows[0];
-  ok(z.points === 10 && z.lifetime_points === 12, 'correction −2 booked (10 points, lifetime stays 12)');
+  ok(z.points === 126 && z.lifetime_points === 128, 'correction −2 booked (126 points, lifetime stays 128)');
   await p.waitForSelector('#cuGrant');
   await p.selectOption('#cuCp', 'ZONE10'); await p.click('#cuGrant'); await p.waitForTimeout(700);
   ok((await db.query("select 1 from user_coupons where user_id=$1 and code='ZONE10'", [cust.id])).rowCount === 1, 'coupon ZONE10 given to the customer');
