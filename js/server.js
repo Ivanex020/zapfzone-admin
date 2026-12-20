@@ -214,7 +214,7 @@
   function level(lt) { return lt >= 2000 ? "VIP" : lt >= 750 ? "GOLD" : lt >= 250 ? "SILVER" : "BRONZE"; }
   function memberFrom(s) { var m = String(s || "").toUpperCase().match(/ZZ-[A-Z0-9]{6}/); return m ? m[0] : null; }
   function fullName(p) { return p ? ((p.first_name || "") + (p.last_name ? " " + p.last_name : "")).trim() || "–" : "–"; }
-  function rate() { var r = Number(localStorage.getItem("zapfzone.admin.pointsPerEuro")); return isFinite(r) && r > 0 && r <= 100 ? r : 1; }
+  function rate() { var r = Number(localStorage.getItem("zapfzone.admin.pointsPerEuro")); return isFinite(r) && r > 0 && r <= 100 ? r : 10; }  /* Ivan 2026-12-20: 10 Z-Points per 1 € */
   function tx4(o) { o = o || {}; return o[I.lang()] || o.de || o.en || ""; }
   function loading(el) { el.innerHTML = '<div class="card card-pad muted">…</div>'; }
   function errBox(el, e) { el.innerHTML = '<div class="notice bad">' + icon("alert", 16) + "<span>" + esc(t("sv_load_err", { m: errText(e) })) + '</span></div><div style="margin-top:12px"><button class="btn btn-sm" data-sv="reload">' + icon("refresh", 15) + esc(t("sv_reload")) + "</button></div>"; }
