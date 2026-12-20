@@ -74,7 +74,7 @@ e-mail, телефон, Impressum, ссылки на сторы) задаётс�
 | Уведомления | — | почтовый ящик |
 | Тексты главной приложения | — | заголовок главной |
 | Уровни Z-Club (название, порог) | — | уровни |
-| Сектора колеса, `games.wheel.redeemable`, `redeemNote` | — | колесо |
+| Сектора колеса, `games.wheel.redeemable`, `redeemNote` | — | с App V1 не используются: выигрыши даёт сервер приложения (1 сессия в день, до 3 раундов, сброс Europe/Berlin) |
 
 Поля `websiteContent.hero`, `offersSection`, `sections`, `contact`, `footerNote`, `showPricesInKiosk`,
 `showExampleOffers` остались в документе от старого сайта. Новый сайт их не читает, админка их больше не показывает.

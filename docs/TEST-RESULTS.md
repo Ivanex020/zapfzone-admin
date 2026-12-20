@@ -1,6 +1,6 @@
 # Результаты автотестов
 
-Запуск: 2026-12-20T19:04:41.533Z · Chrome (Playwright) · локальный сервер, три проекта на одном origin.
+Запуск: 2026-12-20T19:06:48.880Z · Chrome (Playwright) · локальный сервер, три проекта на одном origin.
 
 **61 из 61 проверок пройдено.**
 
@@ -43,20 +43,20 @@
 | 35 | Social-Link erscheint auf der Kontaktseite | ✅ |  |
 | 36 | Mitteilung im App-Postfach | ✅ |  |
 | 37 | Feste Regeln bleiben (1 Dreh, 3 Versuche, 10 Felder, Europe/Berlin) | ✅ | [1,3,10,"Europe/Berlin",false] |
-| 38 | Admin in 4 Sprachen (DE, EN, UA, RU), ohne PL und TR | ✅ | {"de":"Produkte","en":"Products","ua":"Товари","ru":"Товары"} |
-| 39 | App bietet nur DE, EN, UA, RU an | ✅ |  |
-| 40 | Export liefert gültiges JSON mit Dokument | ✅ |  |
-| 41 | Ungültiger Import wird abgelehnt, Daten bleiben | ✅ |  |
-| 42 | Gültiger Import mit Bestätigung + Sicherung | ✅ |  |
-| 43 | Zurücksetzen braucht Bestätigung (Abbrechen ändert nichts) | ✅ |  |
-| 44 | Zurücksetzen auf frische Startdaten | ✅ |  |
-| 45 | App folgt dem Zurücksetzen | ✅ |  |
-| 46 | Ohne live.json: Hinweis „noch nichts veröffentlicht“ | ✅ |  |
-| 47 | Datei heißt live.json, ohne Bestellungen und Kundendaten, gleiche Revision wie Entwurf | ✅ | live.json rev 14/14 |
-| 48 | GitHub-Upload-Link zeigt auf den data-Ordner | ✅ |  |
-| 49 | Nach dem Hochladen: „Alles veröffentlicht“ | ✅ | Alles veröffentlicht (Stand 20. Dez., 19:04). Kunden sehen genau diese Daten.Veröffentlichen |
-| 50 | Neues Kundengerät: App lädt veröffentlichte Daten (Produkt, Z-Club-Stufe, Rad) | ✅ | {"c":true,"l":"STARTER,STAMMGAST,INSIDER,VIP,LEGEND","w":"pts10,disc15,pts25,surp,pts50,disc10,pts100,pts15"} |
-| 51 | App: Radgewinn im Kiosk einlösbar, ohne „Demo“ | ✅ |  |
+| 38 | Spiele: Regel „1 Glücksrad-Sitzung pro Tag, bis zu 3 Runden“ wie in App V1 | ✅ |  |
+| 39 | Admin in 4 Sprachen (DE, EN, UA, RU), ohne PL und TR | ✅ | {"de":"Produkte","en":"Products","ua":"Товари","ru":"Товары"} |
+| 40 | App bietet nur DE, EN, UA, RU an | ✅ |  |
+| 41 | Export liefert gültiges JSON mit Dokument | ✅ |  |
+| 42 | Ungültiger Import wird abgelehnt, Daten bleiben | ✅ |  |
+| 43 | Gültiger Import mit Bestätigung + Sicherung | ✅ |  |
+| 44 | Zurücksetzen braucht Bestätigung (Abbrechen ändert nichts) | ✅ |  |
+| 45 | Zurücksetzen auf frische Startdaten | ✅ |  |
+| 46 | App folgt dem Zurücksetzen | ✅ |  |
+| 47 | Ohne live.json: Hinweis „noch nichts veröffentlicht“ | ✅ |  |
+| 48 | Datei heißt live.json, ohne Bestellungen und Kundendaten, gleiche Revision wie Entwurf | ✅ | live.json rev 14/14 |
+| 49 | GitHub-Upload-Link zeigt auf den data-Ordner | ✅ |  |
+| 50 | Nach dem Hochladen: „Alles veröffentlicht“ | ✅ | Alles veröffentlicht (Stand 20. Dez., 19:06). Kunden sehen genau diese Daten.Veröffentlichen |
+| 51 | Neues Kundengerät: App lädt veröffentlichte Daten (Produkt, Z-Club-Stufe) | ✅ | {"c":true,"l":"STARTER,STAMMGAST,INSIDER,VIP,LEGEND","w":"pts10,disc15,pts25,surp,pts50,disc10,pts100,pts15"} |
 | 52 | Neues Kundengerät: Website lädt veröffentlichte Daten | ✅ |  |
 | 53 | Admin auf neuem Gerät übernimmt die veröffentlichte Version als Entwurf | ✅ |  |
 | 54 | Älterer Entwurf auf einem Gerät verdeckt die neuere Veröffentlichung nicht | ✅ | ["live",false] |

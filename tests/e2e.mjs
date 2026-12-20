@@ -153,6 +153,9 @@ ok("Mitteilung im App-Postfach", await until(app, () => S.inbox.some(n => /Test 
 const rules = await adm.evaluate(() => { const S2 = window.ZZShared; const d = S2.load(); d.games.rules = { wheel: { spinsPerDay: 5 } }; d.zclub.stammkarte.positions = 12; const r = S2.save(d, { by: "test" }); const x = S2.load(); return [x.games.rules.wheel.spinsPerDay, x.games.rules.reaction.attemptsPerDay, x.zclub.stammkarte.positions, x.games.rules.wheel.timezone, x.games.rules.wheel.paidExtraSpins]; });
 ok("Feste Regeln bleiben (1 Dreh, 3 Versuche, 10 Felder, Europe/Berlin)", rules[0] === 1 && rules[1] === 3 && rules[2] === 10 && rules[3] === "Europe/Berlin" && rules[4] === false, JSON.stringify(rules));
 
+await adm.evaluate(() => { location.hash = "#/games"; }); await wait(250);
+ok("Spiele: Regel „1 Glücksrad-Sitzung pro Tag, bis zu 3 Runden“ wie in App V1", await adm.evaluate(() => /1 Glücksrad-Sitzung pro Tag, bis zu 3 Runden/.test(document.querySelector("#view").textContent) && !/Genau 1 Dreh/.test(document.querySelector("#view").textContent)));
+
 /* ---------- Languages ---------- */
 const h1s = {};
 for (const l of ["de", "en", "ua", "ru"]) { await adm.evaluate(() => { location.hash = "#/products"; }); await adm.selectOption("#langSel", l); await wait(200); h1s[l] = await adm.evaluate(() => document.querySelector("#view h1").textContent); }
@@ -206,8 +209,7 @@ if (/localhost|127\.0\.0\.1/.test(B)) {
   await ctx2.addInitScript(() => { try { sessionStorage.setItem("zapfzone-age-confirmed", "yes"); } catch (e) {} if (location.pathname.includes("zapfzone-app") && !localStorage.getItem("zapfzone-app-v1")) localStorage.setItem("zapfzone-app-v1", JSON.stringify({ onboarded: true, name: "Kunde", lang: "de" })); });
   const capp = await ctx2.newPage(); watch(capp, "customer-app");
   await capp.goto(B + "zapfzone-app/"); await capp.waitForSelector("#v-home .hscroll");
-  ok("Neues Kundengerät: App lädt veröffentlichte Daten (Produkt, Z-Club-Stufe, Rad)", await until(capp, () => ZZApp.connected() && PRODUCTS.some(p => p.name === "Energy Kiosk Live") && LEVELS[1].name === "STAMMGAST" && WSEG[1].v === 15, null, 6000), await capp.evaluate(() => JSON.stringify({ c: ZZApp.connected(), l: LEVELS.map(l => l.name).join(","), w: WSEG.map(s => s.k + (s.v || "")).join(",") })));
-  ok("App: Radgewinn im Kiosk einlösbar, ohne „Demo“", await capp.evaluate(() => /Kiosk/.test(L("not_redeem")) && !/Demo/i.test(L("wh_r_disc") + L("wh_r_surp"))));
+  ok("Neues Kundengerät: App lädt veröffentlichte Daten (Produkt, Z-Club-Stufe)", await until(capp, () => ZZApp.connected() && PRODUCTS.some(p => p.name === "Energy Kiosk Live") && LEVELS[1].name === "STAMMGAST", null, 6000), await capp.evaluate(() => JSON.stringify({ c: ZZApp.connected(), l: LEVELS.map(l => l.name).join(","), w: WSEG.map(s => s.k + (s.v || "")).join(",") })));
   const cweb = await ctx2.newPage(); watch(cweb, "customer-web");
   await cweb.goto(B + "zapfzone/"); await cweb.waitForSelector(WEB_READY, { state: "attached" });
   ok("Neues Kundengerät: Website lädt veröffentlichte Daten", await until(cweb, () => ZZShared.currentSource() === "live" && !!ZZShared.current(), null, 6000));
