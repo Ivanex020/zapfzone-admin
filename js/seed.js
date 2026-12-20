@@ -48,6 +48,7 @@
       },
       appContent: {
         homeHero: { title: {}, text: {} },
+        showPrices: false,
         featuredProductIds: [],
         recommendedProductIds: [],
         announcement: { active: false, title: {}, text: {} },

@@ -108,7 +108,7 @@
           U.i18nFields("hero.kicker", t("wm_kicker"), c.hero && c.hero.kicker, { maxlength: 80 }) + U.i18nFields("hero.copy", t("wm_copy"), c.hero && c.hero.copy, { multiline: true, rows: 3, maxlength: 280 }) + U.i18nFields("hero.cta", t("wm_cta"), c.hero && c.hero.cta, { maxlength: 30 })) +
         card(t("wm_announcement"), '<div id="wmBan"></div>', { sub: t("pl_website_top"), actions: '<button class="btn btn-sm" data-badd="website-top">' + icon("plus", 14) + esc(t("banner_new")) + "</button>" }) +
         card(t("wm_offers"), U.i18nFields("offersSection.title", t("title"), c.offersSection && c.offersSection.title, { maxlength: 60, help: t("wm_empty_keeps") }) + U.i18nFields("offersSection.sub", t("description"), c.offersSection && c.offersSection.sub, { maxlength: 160 }) +
-          '<div class="stack" style="gap:10px;margin-top:6px">' + U.sw("showExampleOffers", t("wm_example_offers"), c.showExampleOffers !== false) + U.sw("showPricesInKiosk", t("wm_kiosk_prices"), c.showPricesInKiosk !== false) + "</div>" +
+          '<div class="stack" style="gap:10px;margin-top:6px">' + U.sw("showExampleOffers", t("wm_example_offers"), c.showExampleOffers !== false) + U.sw("showPricesInKiosk", t("wm_kiosk_prices"), c.showPricesInKiosk === true) + "</div>" +
           '<div class="help" style="margin-top:10px">' + esc(t("wm_offers_help")) + ' <a href="#/promotions">' + esc(t("nav_promotions")) + '</a> · <a href="#/events">' + esc(t("nav_events")) + "</a></div>") +
         card(t("wm_sections"), '<div class="grid-2" style="gap:10px">' + SECTIONS.map(function (s) { return U.sw("sections." + s, t("sec_" + s), !c.sections || c.sections[s] !== false); }).join("") + '</div><div class="help" style="margin-top:10px">' + esc(t("wm_sections_help")) + "</div>") +
         card(t("wm_contact"), '<div class="grid-2">' + U.field({ name: "contact.email", label: t("wm_email"), type: "email", value: c.contact && c.contact.email, optional: true, error: t("err_invalid") }) + "</div>" +
@@ -169,6 +169,7 @@
         card(t("am_featured"), '<div id="ppF"></div><div class="help">' + esc(t("am_featured_hint")) + "</div>") +
         card(t("am_recommended"), '<div id="ppR"></div><div class="help">' + esc(t("am_recommended_hint")) + "</div>") +
         card(t("am_announcement"), U.sw("announcement.active", t("active"), c.announcement && c.announcement.active) + '<div style="margin-top:12px">' + U.i18nFields("announcement.title", t("title"), c.announcement && c.announcement.title, { maxlength: 60 }) + U.i18nFields("announcement.text", t("description"), c.announcement && c.announcement.text, { multiline: true, rows: 2, maxlength: 240 }) + "</div>") +
+        card(t("am_prices"), U.sw("showPrices", t("am_show_prices"), c.showPrices === true) + '<div class="help" style="margin-top:10px">' + esc(t("am_prices_help")) + "</div>") +
         card(t("am_activities"), '<div class="grid-2" style="gap:10px">' + ACTIVITIES.map(function (a) { return U.sw("activities." + a, t("act_" + a), !c.activities || c.activities[a] !== false); }).join("") + '</div><div class="help" style="margin-top:10px">' + esc(t("am_activities_help")) + '</div><div class="help">' + esc(t("am_events_link")) + ' <a href="#/events">' + esc(t("nav_events")) + "</a> · " + esc(t("am_notif_link")) + ' <a href="#/notifications">' + esc(t("nav_notifications")) + "</a></div>") +
         saveBar("app") +
         '</div><div class="span-5"><div class="sticky-pv" id="amPv"></div></div></div>';
@@ -206,6 +207,7 @@
           a.announcement = { active: !!f.announcement.active, title: U.cleanI18n(f.announcement.title), text: U.cleanI18n(f.announcement.text), id: prevAnn.id || S.uid("ann") };
           if (JSON.stringify([prevAnn.title, prevAnn.text, prevAnn.active]) !== JSON.stringify([a.announcement.title, a.announcement.text, a.announcement.active])) a.announcement.id = S.uid("ann");
           a.activities = acts;
+          a.showPrices = !!f.showPrices;
           a.updatedAt = new Date().toISOString(); a.updatedBy = Z.adminName();
         }, "app.content", { name: t("nav_app") })) { U.toast(t("saved")); markDirty(root, false); reloadPv(); }
       });

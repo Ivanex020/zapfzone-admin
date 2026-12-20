@@ -36,6 +36,27 @@ const baseApp = await app.evaluate(() => ({ n: PRODUCTS.length, home: [...docume
 ok("Website ohne geteilte Daten: unverändert (9 Biere, 16 Kiosk)", !baseWeb.connected && baseWeb.beers === 9 && baseWeb.kiosk === 16, JSON.stringify(baseWeb));
 ok("App ohne geteilte Daten: unverändert (36 Produkte)", !baseApp.connected && baseApp.n === 36, JSON.stringify({ n: baseApp.n }));
 
+/* ---------- 0b. Kiosk showcase: no online ordering, no self-stamps, no "Demo" ---------- */
+const appShow = await app.evaluate(async () => {
+  const out = { cartBtn: !document.querySelector("#cartBtn") || document.querySelector("#cartBtn").hidden, demo: [] };
+  for (const v of ["home", "shop", "club", "activities", "profile", "stamps", "spin", "cart", "events", "achievements"].filter(v => VIEWS.includes(v))) { go(v); await new Promise(r => setTimeout(r, 120)); const tx = document.querySelector("#v-" + v).innerText; const m = tx.match(/.{0,30}(Demo|DEMO|demo).{0,20}/); if (m) out.demo.push(v + ": " + m[0]); }
+  go("shop"); await new Promise(r => setTimeout(r, 120));
+  out.noAdd = !document.querySelector("#v-shop [data-add]");
+  out.kioskPrice = /Preis im Kiosk/.test(document.querySelector("#v-shop").innerText) && !/\d,\d\d\s?€/.test(document.querySelector("#v-shop").innerText);
+  out.added = addToCart(PRODUCTS[0].id) === false && !Object.keys(S.cart || {}).length;
+  go("profile"); await new Promise(r => setTimeout(r, 120));
+  out.noStaff = !document.querySelector("#adminOpen") && !document.querySelector('[data-reset="wheel"]');
+  go("stamps"); await new Promise(r => setTimeout(r, 120));
+  out.noSelfStamp = !document.querySelector("[data-sk-demo]");
+  go("home");
+  return out;
+});
+ok("App als Schaufenster: kein Warenkorb, kein Hinzufügen, Preise „im Kiosk“", appShow.cartBtn && appShow.noAdd && appShow.added && appShow.kioskPrice, JSON.stringify(appShow));
+ok("App: kein Mitarbeiter-PIN, keine Test-Werkzeuge (Rad zurücksetzen), kein Selbst-Stempeln", appShow.noStaff && appShow.noSelfStamp);
+ok("App: keine „Demo“-Hinweise in den Hauptansichten", appShow.demo.length === 0, appShow.demo.join(" | "));
+const webShow = await web.evaluate(() => ({ staff: !document.querySelector("#staffOpen") || document.querySelector("#staffOpen").hidden, price: /Preis im Kiosk/.test(document.querySelector("#beerGrid").innerText) && !/Demo/.test(document.querySelector("#beerGrid").innerText), demo: (document.body.innerText.match(/.{0,30}(Demo|DEMO).{0,20}/) || [""])[0] }));
+ok("Website: kein Team-PIN-Zugang, Bierpreise „im Kiosk“, keine „Demo“-Hinweise", webShow.staff && webShow.price && !webShow.demo, JSON.stringify(webShow));
+
 /* ---------- 1. Admin: gate, seed, navigation ---------- */
 const adm = await ctx.newPage(); watch(adm, "admin");
 await adm.goto(B + "zapfzone-admin/");
@@ -150,8 +171,9 @@ ok("Feste Regeln bleiben (1 Dreh, 3 Versuche, 10 Felder, Europe/Berlin)", rules[
 
 /* ---------- Languages ---------- */
 const h1s = {};
-for (const l of ["de", "en", "ua", "ru", "pl", "tr"]) { await adm.evaluate(() => { location.hash = "#/products"; }); await adm.selectOption("#langSel", l); await wait(200); h1s[l] = await adm.evaluate(() => document.querySelector("#view h1").textContent); }
-ok("Admin in 6 Sprachen (Überschrift wechselt)", new Set(Object.values(h1s)).size >= 5, JSON.stringify(h1s));
+for (const l of ["de", "en", "ua", "ru"]) { await adm.evaluate(() => { location.hash = "#/products"; }); await adm.selectOption("#langSel", l); await wait(200); h1s[l] = await adm.evaluate(() => document.querySelector("#view h1").textContent); }
+ok("Admin in 4 Sprachen (DE, EN, UA, RU), ohne PL und TR", new Set(Object.values(h1s)).size >= 4 && await adm.evaluate(() => ![...document.querySelectorAll("#langSel option")].some(o => /pl|tr/.test(o.value))), JSON.stringify(h1s));
+ok("App bietet nur DE, EN, UA, RU an", await app.evaluate(() => { go("profile"); return [...document.querySelectorAll("[data-lang-btn]")].every(b => ["de", "en", "ua", "ru"].includes(b.dataset.langBtn)) && !I18N_LANGS_OK("pl") && !I18N_LANGS_OK("tr"); }));
 await adm.selectOption("#langSel", "de");
 
 /* ---------- Export / invalid import / reset ---------- */
