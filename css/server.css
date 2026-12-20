@@ -1,0 +1,15 @@
+/* ZAPFZONE Control Center · Server section (Supabase) */
+.sv-big { font: 600 28px/1.1 var(--f-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sv-kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 13px; }
+.sv-kv > span { color: var(--text-3); }
+.sv-kv > b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.sv-plus { color: var(--good); }
+.sv-minus { color: var(--bad); }
+.sv-nrow { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sv-nrow:last-child { border-bottom: 0; }
+.sv-nrow .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sv-ost { height: 32px; font-size: 12.5px; min-width: 150px; }
+.sv-split { align-items: start; }
+@media (max-width: 1100px) { .sv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .sv-kasse, .sv-split { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .sv-kpis { grid-template-columns: 1fr; } }
