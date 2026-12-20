@@ -602,9 +602,9 @@
         price_cents: sale != null ? sale : price, old_price_cents: sale != null ? price : null,
         stock: Math.max(0, Math.trunc(Number(p.stock) || 0)),
         active: p.status === "active" && p.publication !== "draft" && p.visibility !== "website" && p.availability !== "hidden",
-        is_test: !!isTest, is_new: !!p.isNew, is_bestseller: !!p.featured, is_alcohol: !!p.alcohol,
-        min_age: p.alcohol ? 18 : 0, shippable: !p.alcohol,
-        image_url: typeof p.image === "string" && /^https:\/\//.test(p.image) ? p.image : null,
+        is_test: !!isTest, is_new: !!p.isNew, is_bestseller: !!p.featured, is_alcohol: !!p.alcohol || +p.ageRestriction > 0,
+        min_age: [16, 18].indexOf(+p.ageRestriction) >= 0 ? +p.ageRestriction : (p.alcohol ? 18 : 0), shippable: !p.alcohol && !(+p.ageRestriction > 0),
+        image_url: typeof p.image === "string" ? (/^https:\/\//.test(p.image) ? p.image : (/^\.\.\/zapfzone-app\//.test(p.image) ? "https://ivanex020.github.io/" + p.image.slice(3) : null)) : null,
         description: pick4(p.description), tags: Array.isArray(p.tags) ? p.tags.filter(function (x) { return typeof x === "string"; }).slice(0, 20) : []
       };
     }).filter(Boolean);

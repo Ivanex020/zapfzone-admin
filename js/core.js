@@ -542,7 +542,7 @@
       var pricing = S.effectivePrice(p, store.list("promotions"), platform, S.berlinDay());
       var url = p.image ? S.imageURLSync(p.image) : null, col = (p.appearance && p.appearance.color) || "#6d28d9", ic = (p.appearance && p.appearance.icon) || "";
       var brand = p.brandId ? L.brandName(p.brandId) : "";
-      var priceTxt = p.priceOnRequest && !p.price ? esc(t("price_on_request")) : esc(U.money(pricing.price)) + (pricing.discounted ? "<s>" + esc(U.money(pricing.regular)) + "</s>" : "");
+      var priceTxt = p.price == null ? esc(t("price_tbd")) : p.priceOnRequest && !p.price ? esc(t("price_on_request")) : esc(U.money(pricing.price)) + (pricing.discounted ? "<s>" + esc(U.money(pricing.regular)) + "</s>" : "");
       return '<div class="m-pcard"><div class="ph" style="background:radial-gradient(circle at 30% 25%,' + esc(col) + "," + esc(col) + '44 72%)">' + (url ? '<img src="' + esc(url) + '" alt="">' : esc(ic)) + '</div><div class="grow"><div class="m-brand">' + esc(brand) + (platform === "website" && p.attributes && p.attributes.country ? " · " + esc(p.attributes.flag || "") + " " + esc(p.attributes.country) : "") + '</div><div class="m-name">' + (pricing.discounted ? '<span class="m-tag">−' + pricing.percent + " %</span>" : "") + (p.isNew ? '<span class="m-tag" style="background:#0d9488">' + esc(t("f_new")) + "</span>" : "") + esc(U.tx(p.name) || t("untitled")) + '</div><div class="faint" style="font-size:12px">' + esc(p.unit || "") + '</div><div class="m-price">' + priceTxt + "</div></div></div>";
     },
     banner: function (b) {
