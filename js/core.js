@@ -30,7 +30,9 @@
       } else {
         store.doc = r.doc;
         store.state = "ok";
-        if (r.status === "migrated") { S.save(r.doc, { by: adminName() }); }
+        var purged = purgeSeed(r.doc);
+        if (r.status === "migrated" || purged) { var sv = S.save(r.doc, { by: adminName() }); if (sv.ok) store.doc = sv.doc; }
+        if (purged) { S.log("data.purge_test", { removed: purged }); store.purged = purged; }
       }
     },
     reload: function () { var r = S.read(); if (r.doc) store.doc = r.doc; return !!r.doc; },
@@ -55,6 +57,25 @@
     list: function (m) { return (store.doc && store.doc[m]) || []; },
     byId: function (m, id) { return store.list(m).find(function (x) { return x.id === id; }) || null; }
   };
+  /* Ivan 2026-12-20: only real data. Untouched example entries from the first
+     version (updatedBy "seed": test products, invented brands, events, banners,
+     promotions, rewards, demo customers/orders) are removed once. Anything the
+     admin created or edited stays. Old example Z-Club levels become the real ones. */
+  var REAL_LEVELS = [["lvl_1", "BRONZE", 0], ["lvl_2", "SILVER", 1500], ["lvl_3", "GOLD", 3000], ["lvl_4", "VIP", 5000]];
+  function purgeSeed(doc) {
+    var n = 0;
+    ["products", "brands", "banners", "events", "promotions", "rewards", "customers", "orders"].forEach(function (m) {
+      if (!Array.isArray(doc[m])) return;
+      var keep = doc[m].filter(function (x) { return !(x && (x.updatedBy === "seed" || (m === "customers" && /\.invalid$/.test(x.email || "")))); });
+      n += doc[m].length - keep.length; doc[m] = keep;
+    });
+    var lv = doc.zclub && doc.zclub.levels;
+    if (Array.isArray(lv) && lv.some(function (l) { return /^(STARTER|REGULAR|INSIDER|LEGEND)$/.test(l.name); })) {
+      doc.zclub.levels = REAL_LEVELS.map(function (x) { return { id: x[0], name: x[1], minPoints: x[2], benefit: {} }; });
+      n++;
+    }
+    return n;
+  }
   function adminName() { return (store.doc && store.doc.settings && store.doc.settings.adminName) || "Admin"; }
   function stamp(o, isNew) { var n = new Date().toISOString(); if (isNew) o.createdAt = n; o.updatedAt = n; o.updatedBy = adminName(); return o; }
 
@@ -397,6 +418,7 @@
     render();
     if (store.firstRun) { U.toast(t("first_run"), "info"); store.firstRun = false; }
     if (store.fromLive) { U.toast(t("pub_loaded_live"), "info"); store.fromLive = false; }
+    if (store.purged) { U.toast(t("purge_done", { n: store.purged }), "info"); store.purged = 0; }
     checkLive();
     if (!start._poll) { start._poll = setInterval(function () { if (!document.hidden) checkLive(); }, 5 * 60 * 1000); }
     if (store.state === "memory") U.toast(t("err_storage"), "warn");

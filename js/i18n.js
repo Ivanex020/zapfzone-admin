@@ -595,6 +595,8 @@
     log_translation_updated: ["Übersetzung aktualisiert", "Translation updated", "Переклад оновлено", "Перевод обновлён", "Tłumaczenie zaktualizowane", "Çeviri güncellendi"],
     log_data_imported: ["Daten importiert", "Data imported", "Дані імпортовано", "Данные импортированы", "Dane zaimportowane", "Veri içe aktarıldı"],
     log_data_exported: ["Daten exportiert", "Data exported", "Дані експортовано", "Данные экспортированы", "Dane wyeksportowane", "Veri dışa aktarıldı"],
+    log_data_purge_test: ["Testdaten entfernt", "Test data removed", "Тестові дані видалено", "Тестовые данные удалены", "Test data removed", "Test data removed"],
+    purge_done: ["{n} Testeinträge entfernt. Es bleiben nur echte Daten.", "{n} test entries removed. Only real data remains.", "Видалено тестових записів: {n}. Залишилися лише справжні дані.", "Удалено тестовых записей: {n}. Остались только настоящие данные.", "{n} test entries removed.", "{n} test entries removed."],
     log_data_reset: ["Daten zurückgesetzt", "Data reset", "Дані скинуто", "Данные сброшены", "Dane zresetowane", "Veri sıfırlandı"],
     log_data_seeded: ["Demo-Daten angelegt", "Demo data created", "Демо-дані створено", "Демо-данные созданы", "Dane demo utworzone", "Demo verisi oluşturuldu"],
     log_backup_restored: ["Sicherung wiederhergestellt", "Backup restored", "Копію відновлено", "Копия восстановлена", "Kopia przywrócona", "Yedek geri yüklendi"],
