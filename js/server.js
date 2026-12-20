@@ -211,7 +211,8 @@
 
   /* ------------------------------------------------------------------ helpers */
   function eur(c) { return c == null ? "–" : (c / 100).toLocaleString(I.locale(), { style: "currency", currency: "EUR" }); }
-  function level(lt) { return lt >= 2000 ? "VIP" : lt >= 750 ? "GOLD" : lt >= 250 ? "SILVER" : "BRONZE"; }
+  /* same as public.zclub_level(): 10 Z-Points per € → 150 € / 300 € / 500 € */
+  function level(lt) { return lt >= 5000 ? "VIP" : lt >= 3000 ? "GOLD" : lt >= 1500 ? "SILVER" : "BRONZE"; }
   function memberFrom(s) { var m = String(s || "").toUpperCase().match(/ZZ-[A-Z0-9]{6}/); return m ? m[0] : null; }
   function fullName(p) { return p ? ((p.first_name || "") + (p.last_name ? " " + p.last_name : "")).trim() || "–" : "–"; }
   function rate() { var r = Number(localStorage.getItem("zapfzone.admin.pointsPerEuro")); return isFinite(r) && r > 0 && r <= 100 ? r : 10; }  /* Ivan 2026-12-20: 10 Z-Points per 1 € */
@@ -232,7 +233,7 @@
 
   /* ------------------------------------------------------------------ view */
   Z.views.server = {
-    render: function (root, params) {
+    render: function (root, params, via) {
       var tab = params[0] || "overview";
       root.innerHTML = Z.pageHead({ icon: "database", eyebrow: t("grp_server"), title: t("sv_title"), sub: t("sv_sub"), actions: '<span id="svWho"></span>' }) + '<div id="svBody"></div>';
       var body = U.$("#svBody", root);
@@ -249,7 +250,7 @@
         body.innerHTML = '<div class="tabs" role="tablist">' + TABS.filter(function (x) { return allowed(x[0]); }).map(function (x) {
           return '<button role="tab" data-svtab="' + x[0] + '" class="' + (x[0] === tab ? "on" : "") + '" aria-selected="' + (x[0] === tab) + '">' + esc(t(x[1])) + "</button>";
         }).join("") + '</div><div id="svTab"></div>';
-        body.addEventListener("click", function (e) { var b = e.target.closest("[data-svtab]"); if (b) Z.go("server/" + b.dataset.svtab); });
+        body.addEventListener("click", function (e) { var b = e.target.closest("[data-svtab]"); if (b) Z.go(b.dataset.svtab === via ? via : "server/" + b.dataset.svtab); });
         var el = U.$("#svTab", body);
         Z.setCrumbs([{ label: t("nav_server"), href: "#/server" }, { label: t(TABS.find(function (x) { return x[0] === tab; })[1]) }]);
         ({ overview: overview, kasse: kasse, customers: customers, orders: orders, notifications: notifications, coupons: coupons, catalog: catalog })[tab](el, params.slice(1));
@@ -257,6 +258,9 @@
       });
     }
   };
+  /* Ivan 2026-12-20: "Kunden" and "Bestellungen" show only real accounts and orders from the server */
+  Z.views.customers = { render: function (root) { Z.views.server.render(root, ["customers"], "customers"); } };
+  Z.views.orders = { render: function (root) { Z.views.server.render(root, ["orders"], "orders"); } };
   function bindReload(root) { root.addEventListener("click", function (e) { if (e.target.closest('[data-sv="reload"]')) Z.render(); }); }
   function whoHTML(root) {
     var w = U.$("#svWho", root); if (!w) return;

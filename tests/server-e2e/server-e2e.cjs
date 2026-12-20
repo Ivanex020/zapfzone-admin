@@ -143,19 +143,21 @@ async function login(p, email) {
   await p.click('[data-cpdel="SOMMER20"]'); await p.click('[data-a="yes"]'); await p.waitForTimeout(800);
   ok((await db.query("select 1 from coupons where code='SOMMER20'")).rowCount === 0, 'coupon deleted');
 
-  // 6. Catalog transfer
+  // 6. Catalog transfer (admin starts with an empty, real-only catalog)
   const before = (await db.query('select count(*)::int n from products')).rows[0].n;
   await p.click('[data-svtab="catalog"]'); await p.waitForSelector('#catCmp');
-  const plan = await p.evaluate(() => { const m = ZZServer._mapCatalog(true); const pp = ZZ.store.doc.products.find(x => x.legacyIds && x.legacyIds.app === 'e1'); return { n: m.prods.length, c: m.cats.length, e1: m.prods.find(x => x.id === 'e1'), src: pp && { price: pp.price, sale: pp.salePrice } }; });
+  ok(await p.evaluate(() => ZZ.store.doc.products.length === 0), 'admin catalog starts empty (no test products)');
   await p.click('#catCmp'); await p.waitForSelector('#catRes .sv-kv', { timeout: 8000 });
-  const go = await p.$('#catGo'); ok(!!go, 'compare finds differences to transfer');
-  if (go) { await go.click(); await p.waitForFunction(() => /Alles ist schon/.test(document.querySelector('#catRes').textContent), null, { timeout: 15000 }).catch(() => {}); }
+  ok(/Nur auf dem Server/.test(await p.textContent('#catRes')), 'compare lists server-only products');
+  // admin enters one real product
+  await p.evaluate(() => ZZ.store.commit(d => { d.products.push({ id: 'prd_cola1', sku: 'C1', legacyIds: { app: 'cola1' }, name: { de: 'Cola 0,5 l' }, description: {}, categoryId: 'cat_soft', price: 250, salePrice: 199, unit: '0,5 l', stock: 12, status: 'active', publication: 'published', visibility: 'both', availability: 'in_stock', alcohol: false, tags: [], image: null, updatedBy: 'Admin' }); }, 'product.create'));
+  await p.click('#catCmp'); await p.waitForSelector('#catGo', { timeout: 8000 });
+  await p.click('#catGo'); await p.waitForFunction(() => /Alles ist schon/.test(document.querySelector('#catRes').textContent), null, { timeout: 15000 }).catch(() => {});
   ok(/Alles ist schon/.test(await p.textContent('#catRes')), 'second compare: everything on the server');
-  const e1 = (await db.query("select price_cents, old_price_cents, is_test, category_id from products where id='e1'")).rows[0];
-  const exp = plan.src.sale != null && plan.src.sale < plan.src.price ? [plan.src.sale, plan.src.price] : [plan.src.price, null];
-  ok(e1.price_cents === exp[0] && e1.old_price_cents === exp[1] && e1.is_test === true, 'e1 price from Control Center (' + e1.price_cents + '/' + e1.old_price_cents + ')');
+  const c1 = (await db.query("select price_cents, old_price_cents, is_test, category_id, active from products where id='cola1'")).rows[0];
+  ok(c1 && c1.price_cents === 199 && c1.old_price_cents === 250 && c1.is_test === true && c1.category_id === 'soft' && c1.active, 'new product on server with sale price and category');
   const after = (await db.query('select count(*)::int n from products')).rows[0].n;
-  ok(after >= before && after >= plan.n, 'nothing deleted (' + before + ' → ' + after + ')');
+  ok(after === before + 1, 'nothing deleted (' + before + ' → ' + after + ')');
 
   // 7. Staff role: till only
   await db.query("update admin_users set role='staff' where user_id=$1", [boss.id]);
