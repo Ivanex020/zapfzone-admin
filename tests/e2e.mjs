@@ -40,10 +40,12 @@ ok("App ohne geteilte Daten: unverändert (36 Produkte)", !baseApp.connected && 
 const adm = await ctx.newPage(); watch(adm, "admin");
 await adm.goto(B + "zapfzone-admin/");
 await adm.waitForSelector("#gateGo");
-ok("Admin-Zugang zeigt DEMO-Hinweise ohne Passwort", await adm.evaluate(() => !document.querySelector("input[type=password]") && /DEMO/i.test(document.body.textContent)));
+ok("Admin-Zugang ohne Passwort, erklärt Entwurf und Veröffentlichen über GitHub", await adm.evaluate(() => !document.querySelector("input[type=password]") && /GitHub/.test(document.body.textContent) && !/DEMO/.test(document.body.textContent)));
 await adm.click("#gateGo"); await adm.waitForSelector("#view h1");
 const seeded = await adm.evaluate(() => { const d = JSON.parse(localStorage.getItem("zapfzone.shared.demo.v1")); return { products: d.products.length, orders: d.orders.length, customers: d.customers.length, schema: d.schemaVersion }; });
-ok("Demo-Daten angelegt (gemeinsamer Namensraum)", seeded.products === 48 && seeded.orders === 160 && seeded.schema === 1, JSON.stringify(seeded));
+ok("Startdaten aus dem Katalog, keine erfundenen Kunden oder Bestellungen", seeded.products === 48 && seeded.orders === 0 && seeded.customers === 0 && seeded.schema === 1, JSON.stringify(seeded));
+const noDemo = await adm.evaluate(async () => { const out = []; for (const r of ["dashboard", "analytics", "orders", "customers", "zclub", "games", "settings"]) { location.hash = "#/" + r; await new Promise(x => setTimeout(x, 250)); const m = document.querySelector(".main").innerText.match(/.{0,40}(Demo|DEMO|simuliert|Simuliert).{0,20}/); if (m) out.push(r + ": " + m[0]); } return out; });
+ok("Keine Demo- oder Simulationsangaben in Übersicht, Analysen, Bestellungen, Kunden, Z-Club, Spiele, Einstellungen", noDemo.length === 0, noDemo.join(","));
 const foreignUntouched = await adm.evaluate(() => JSON.parse(localStorage.getItem("zapfzone-app-v1")).name === "Test" && localStorage.getItem("zapfzone_demo_v2") === null);
 ok("Fremde Schlüssel der Website/App nicht verändert", foreignUntouched);
 const routes = ["dashboard", "analytics", "products", "categories", "brands", "orders", "promotions", "customers", "website", "app", "events", "notifications", "zclub", "games", "translations", "activity", "settings"];
@@ -98,7 +100,6 @@ await adm.fill('.drawer input[name="code"]', "TESTWEB15");
 await adm.click('.drawer [data-seg="visibility"] button[data-v="website"]');
 ok("S4: Aktion gespeichert", await saveDrawer());
 ok("S4: Aktion erscheint auf der Website", await until(web, () => [...document.querySelectorAll('#offers [data-zz="promo"] h3')].some(h => h.textContent === "Test Wochenend-Aktion")));
-if (!results[results.length-1].pass) console.log("DEBUG S4", await web.evaluate(() => JSON.stringify({ p: ZZShared.load().promotions.map(x => [x.title.de, x.visibility, x.status, x.startsAt, x.showAsBanner]), dom: [...document.querySelectorAll("#offers [data-zz]")].map(x => x.dataset.zz + ":" + x.textContent.slice(0, 40)), conn: ZZWeb.connected() })));
 ok("S4: Aktion nicht in der App (nur Website)", await app.evaluate(() => !("TESTWEB15" in PROMOS)));
 
 /* ---------- Scenario 5: event -> event sections ---------- */
@@ -168,8 +169,62 @@ ok("Gültiger Import mit Bestätigung + Sicherung", await adm.evaluate(() => Obj
 await adm.click("[data-reset]"); await adm.waitForSelector(".modal [data-a=no]"); await adm.click(".modal [data-a=no]"); await wait(150);
 ok("Zurücksetzen braucht Bestätigung (Abbrechen ändert nichts)", await adm.evaluate(() => JSON.parse(localStorage.getItem("zapfzone.shared.demo.v1")).products.length === 49));
 await adm.click("[data-reset]"); await adm.waitForSelector(".modal [data-a=yes]"); await adm.click(".modal [data-a=yes]"); await wait(400);
-ok("Zurücksetzen auf frische Demo-Daten", await adm.evaluate(() => JSON.parse(localStorage.getItem("zapfzone.shared.demo.v1")).products.length === 48));
+ok("Zurücksetzen auf frische Startdaten", await adm.evaluate(() => JSON.parse(localStorage.getItem("zapfzone.shared.demo.v1")).products.length === 48));
 ok("App folgt dem Zurücksetzen", await until(app, () => !PRODUCTS.some(p => p.name === "Test Mango Spritz")));
+
+
+/* ---------- Publishing: live.json for every device (local server only) ---------- */
+if (/localhost|127\.0\.0\.1/.test(B)) {
+  const LIVE = process.env.LIVE_FILE || "/home/user/site/zapfzone-admin/data/live.json";
+  const fs2 = await import("fs");
+  try { fs2.unlinkSync(LIVE); } catch (e) {}
+  await adm.evaluate(() => { location.hash = "#/dashboard"; }); await wait(200);
+  await adm.evaluate(() => window.ZZ.checkLive()); await wait(200);
+  ok("Ohne live.json: Hinweis „noch nichts veröffentlicht“", /Noch nichts veröffentlicht/.test(await adm.textContent("#pubStrip")));
+  /* change something customers should see */
+  await adm.evaluate(() => ZZShared.update(d => { d.products.find(p => p.id === "prd_e1").name.de = "Energy Kiosk Live"; d.zclub.levels[1].name = "STAMMGAST"; d.games.wheel.segments[1].value = 15; d.games.wheel.redeemable = true; }));
+  await wait(300);
+  await adm.click("#pubStrip [data-publish]"); await adm.waitForSelector(".drawer [data-pubdl]");
+  const [pdl] = await Promise.all([adm.waitForEvent("download"), adm.click(".drawer [data-pubdl]")]);
+  const pjson = JSON.parse(fs2.readFileSync(await pdl.path(), "utf8"));
+  const draftRev = await adm.evaluate(() => ZZShared.load().revision);
+  ok("Datei heißt live.json, ohne Bestellungen und Kundendaten, gleiche Revision wie Entwurf", pdl.suggestedFilename() === "live.json" && pjson.doc.orders.length === 0 && pjson.doc.customers.length === 0 && !!pjson.publishedAt && pjson.doc.revision === draftRev, pdl.suggestedFilename() + " rev " + pjson.doc.revision + "/" + draftRev);
+  ok("GitHub-Upload-Link zeigt auf den data-Ordner", await adm.evaluate(() => /github\.com\/Ivanex020\/zapfzone-admin\/upload\/main\/data/.test(document.querySelector(".drawer [data-pubgh]").href)));
+  fs2.mkdirSync(LIVE.replace(/\/[^/]+$/, ""), { recursive: true }); fs2.writeFileSync(LIVE, JSON.stringify(pjson));
+  await adm.evaluate(() => window.ZZ.checkLive()); await wait(300);
+  ok("Nach dem Hochladen: „Alles veröffentlicht“", /Alles veröffentlicht/.test(await adm.textContent("#pubStrip")), await adm.textContent("#pubStrip"));
+  await adm.keyboard.press("Escape"); await wait(150);
+  /* a new customer device: no draft at all */
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 800 }, reducedMotion: "reduce", locale: "de-DE" });
+  await ctx2.route(/fonts\.(googleapis|gstatic)|cdn\.jsdelivr/, r => r.abort());
+  await ctx2.addInitScript(() => { try { sessionStorage.setItem("zapfzone-age-confirmed", "yes"); } catch (e) {} if (location.pathname.includes("zapfzone-app") && !localStorage.getItem("zapfzone-app-v1")) localStorage.setItem("zapfzone-app-v1", JSON.stringify({ onboarded: true, name: "Kunde", lang: "de" })); });
+  const capp = await ctx2.newPage(); watch(capp, "customer-app");
+  await capp.goto(B + "zapfzone-app/"); await capp.waitForSelector("#v-home .hscroll");
+  ok("Neues Kundengerät: App lädt veröffentlichte Daten (Produkt, Z-Club-Stufe, Rad)", await until(capp, () => ZZApp.connected() && PRODUCTS.some(p => p.name === "Energy Kiosk Live") && LEVELS[1].name === "STAMMGAST" && WSEG[1].v === 15, null, 6000), await capp.evaluate(() => JSON.stringify({ c: ZZApp.connected(), l: LEVELS.map(l => l.name).join(","), w: WSEG.map(s => s.k + (s.v || "")).join(",") })));
+  ok("App: Radgewinn im Kiosk einlösbar, ohne „Demo“", await capp.evaluate(() => /Kiosk/.test(L("not_redeem")) && !/Demo/i.test(L("wh_r_disc") + L("wh_r_surp"))));
+  /* one spin: result is stored with its segment, 1 spin/day stays */
+  await capp.evaluate(() => { location.hash = ""; go("spin"); }); await capp.waitForSelector("#spinGo");
+  await capp.click("#spinGo"); await wait(400);
+  const sp = await capp.evaluate(() => ({ s: !!(S.wh && S.wh.s), dis: document.querySelector("#spinGo") ? document.querySelector("#spinGo").disabled : null, again: (spin(), S.whHist.length) }));
+  ok("Rad: Ergebnis mit Feld gespeichert, zweiter Dreh am selben Tag blockiert", sp.s && sp.again === 1, JSON.stringify(sp));
+  const cweb = await ctx2.newPage(); watch(cweb, "customer-web");
+  await cweb.goto(B + "zapfzone/"); await cweb.waitForSelector("#beerGrid .beer-card");
+  ok("Neues Kundengerät: Website lädt veröffentlichte Daten", await until(cweb, () => ZZWeb.connected(), null, 6000));
+  /* the admin on a new device starts from the publication */
+  const cadm = await ctx2.newPage(); watch(cadm, "admin-2");
+  await cadm.goto(B + "zapfzone-admin/"); await cadm.click("#gateGo"); await cadm.waitForSelector("#pubStrip [data-publish]");
+  ok("Admin auf neuem Gerät übernimmt die veröffentlichte Version als Entwurf", await until(cadm, () => ZZShared.load() && ZZShared.load().products.some(p => p.name.de === "Energy Kiosk Live") && /Alles veröffentlicht/.test(document.querySelector("#pubStrip").textContent), null, 6000));
+  /* a stale draft never hides a newer publication */
+  const stale = await capp.evaluate(() => { const d = ZZShared.readLive(); d.updatedAt = "2020-01-01T00:00:00.000Z"; d.products[0].name.de = "ALT"; localStorage.setItem(ZZShared.KEYS.doc, JSON.stringify(d)); return [ZZShared.currentSource(), ZZShared.current().products.some(p => p.name.de === "ALT")]; });
+  ok("Älterer Entwurf auf einem Gerät verdeckt die neuere Veröffentlichung nicht", stale[0] === "live" && stale[1] === false, JSON.stringify(stale));
+  /* publication removed: devices fall back to their own content */
+  fs2.unlinkSync(LIVE);
+  await capp.evaluate(() => localStorage.removeItem(ZZShared.KEYS.doc));
+  await capp.evaluate(() => ZZShared.fetchLive());
+  ok("live.json entfernt: App kehrt zu eigenen Inhalten zurück", await until(capp, () => !ZZApp.connected() && PRODUCTS.length === 36, null, 6000));
+  await ctx2.close();
+  await adm.evaluate(() => localStorage.removeItem("zapfzone.shared.live.v1"));
+}
 
 /* ---------- Invalid shared data: platforms fall back, admin offers recovery ---------- */
 await adm.evaluate(() => localStorage.setItem("zapfzone.shared.demo.v1", "{kaputt"));

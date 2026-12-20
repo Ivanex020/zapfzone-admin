@@ -38,7 +38,7 @@
         onRow: function (id) { Z.go("orders/" + id); },
         emptyIcon: "orders",
         columns: [
-          { key: "num", label: t("ord_number"), main: true, sortVal: function (o) { return o.number; }, render: function (o) { return "<b class='num'>" + esc(o.number) + '</b> <span class="badge b-neutral" style="height:18px;font-size:10px">' + esc(t("simulated")) + '</span><div class="faint" style="font-size:12px">' + esc(t("orders_n", { n: o.items.length }).replace(/\d+\s*/, o.items.reduce(function (s, i) { return s + i.qty; }, 0) + " × ")) + "</div>"; } },
+          { key: "num", label: t("ord_number"), main: true, sortVal: function (o) { return o.number; }, render: function (o) { return "<b class='num'>" + esc(o.number) + '</b><div class="faint" style="font-size:12px">' + esc(t("orders_n", { n: o.items.length }).replace(/\d+\s*/, o.items.reduce(function (s, i) { return s + i.qty; }, 0) + " × ")) + "</div>"; } },
           { key: "date", label: t("date"), sortVal: function (o) { return o.createdAt; }, render: function (o) { return '<span class="nowrap">' + esc(U.fmtDateTime(o.createdAt)) + "</span>"; } },
           { key: "cus", label: t("ord_customer"), sortVal: function (o) { return L.customerName(o.customerId); }, render: function (o) { return esc(L.customerName(o.customerId)); } },
           { key: "del", label: t("ord_delivery"), render: function (o) { return '<span class="muted">' + esc(t("del_" + o.delivery)) + "</span>"; } },

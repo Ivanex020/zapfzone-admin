@@ -55,7 +55,7 @@
     list: function (m) { return (store.doc && store.doc[m]) || []; },
     byId: function (m, id) { return store.list(m).find(function (x) { return x.id === id; }) || null; }
   };
-  function adminName() { return (store.doc && store.doc.settings && store.doc.settings.adminName) || "Demo Admin"; }
+  function adminName() { return (store.doc && store.doc.settings && store.doc.settings.adminName) || "Admin"; }
   function stamp(o, isNew) { var n = new Date().toISOString(); if (isNew) o.createdAt = n; o.updatedAt = n; o.updatedBy = adminName(); return o; }
 
   /* =================== lookups =================== */
@@ -125,7 +125,7 @@
   function renderShell() {
     var app = document.getElementById("app");
     app.innerHTML = '<div class="shell' + (ui.collapsed ? " collapsed" : "") + '">' + sidebarHTML() + '<div class="main">' + topbarHTML() +
-      '<div class="demo-strip">' + icon("info", 15) + "<span>" + esc(t("demo_banner")) + '</span><span class="badge b-demo" style="margin-left:auto">' + esc(t("demo")) + "</span></div>" +
+      '<div class="pub-strip" id="pubStrip">' + pubStripHTML() + "</div>" +
       '<main class="content" id="view" tabindex="-1"></main></div></div>';
     bindShell();
   }
@@ -136,7 +136,78 @@
     sb.replaceWith(nsb);
     markNav();
     updateBell();
+    drawPubStrip();
   }
+
+  /* =================== publishing (data/live.json on GitHub Pages) =================== */
+  var GH_UPLOAD = "https://github.com/Ivanex020/zapfzone-admin/upload/main/data";
+  var pub = { state: "checking", live: S.readLive(), checkedAt: null, waiting: false, timer: null };
+  function pubStatus() {
+    var d = store.doc, l = pub.live;
+    if (!l) return pub.state === "checking" ? "checking" : pub.state === "error" ? "error" : "none";
+    return d && l.revision === d.revision && l.updatedAt === d.updatedAt ? "same" : "diff";
+  }
+  function pubStripHTML() {
+    var st = pubStatus(), l = pub.live, when = l && l.publishedAt ? U.fmtDateTime(l.publishedAt) : "";
+    var cls = { same: "good", diff: "warn", none: "warn", checking: "", error: "bad" }[st];
+    var txt = st === "same" ? t("pub_state_same", { d: when }) : st === "diff" ? t("pub_state_diff", { d: when }) : st === "none" ? t("pub_state_none") : st === "error" ? t("pub_state_error") : t("pub_state_check");
+    return '<span class="dot ' + cls + '"></span><span class="grow">' + esc(txt) + (pub.waiting ? ' <b class="pub-wait">' + esc(t("pub_wait")) + "</b>" : "") + "</span>" +
+      '<button class="btn btn-sm ' + (st === "same" ? "" : "btn-primary") + '" data-publish>' + icon("upload", 14) + esc(t("pub_btn")) + "</button>";
+  }
+  function drawPubStrip() { var el = document.getElementById("pubStrip"); if (el) el.innerHTML = pubStripHTML(); }
+  function checkLive() {
+    return S.fetchLive().then(function (r) {
+      pub.checkedAt = Date.now();
+      if (store.state === "ok") store.reload();
+      if (r.ok) { pub.live = r.doc; pub.state = "ok"; }
+      else if (r.error === "not-published") { pub.live = null; pub.state = "none"; }
+      else { pub.state = pub.live ? "ok" : "error"; }
+      if (pub.waiting && pubStatus() === "same") {
+        pub.waiting = false; clearInterval(pub.timer);
+        S.log("data.published", { revision: pub.live.revision });
+        U.toast(t("pub_done", { d: U.fmtDateTime(pub.live.publishedAt) }), "good");
+      }
+      var stNow = pubStatus();
+      drawPubStrip();
+      if (stNow !== pub.lastSt && current && current.route === "dashboard" && !U.$(".drawer-wrap")) render();
+      pub.lastSt = stNow;
+      var dlg = document.getElementById("pubDlgState"); if (dlg) dlg.innerHTML = pubStripHTML().replace(/<button[\s\S]*$/, "");
+      return r;
+    });
+  }
+  function publishDialog() {
+    store.reload();
+    var dr = U.drawer({ title: t("pub_title"), narrow: true, saveLabel: t("close") });
+    dr.main.innerHTML = '<div class="notice info">' + icon("info", 16) + "<span>" + esc(t("pub_intro")) + "</span></div>" +
+      '<ol class="pub-steps"><li><b>' + esc(t("pub_s1")) + '</b><div class="row wrap" style="margin-top:8px"><button class="btn btn-primary" data-pubdl>' + icon("download", 16) + esc(t("pub_dl")) + '</button><span class="faint" id="pubSize"></span></div></li>' +
+      "<li><b>" + esc(t("pub_s2")) + '</b><div style="margin-top:8px"><a class="btn" href="' + GH_UPLOAD + '" target="_blank" rel="noopener" data-pubgh>' + icon("ext", 16) + esc(t("pub_open")) + "</a></div></li>" +
+      "<li><b>" + esc(t("pub_s3")) + '</b><div class="pub-state" id="pubDlgState"></div></li></ol>' +
+      '<div class="notice lock">' + icon("shield", 16) + "<span>" + esc(t("pub_strip_note")) + "</span></div>";
+    U.$("#pubDlgState", dr.el).innerHTML = pubStripHTML().replace(/<button[\s\S]*$/, "");
+    dr.el.addEventListener("click", function (e) {
+      if (e.target.closest("[data-save]")) { dr.close(); return; }
+      var b = e.target.closest("[data-pubdl]");
+      if (b) {
+        b.disabled = true;
+        S.buildPublish(store.doc).then(function (json) {
+          b.disabled = false;
+          U.download("live.json", json, "application/json");
+          var kb = Math.round(new Blob([json]).size / 1024);
+          U.$("#pubSize", dr.el).textContent = t("pub_size", { s: kb > 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB" });
+          S.log("data.publish_file", { revision: store.doc.revision });
+          startWaiting();
+        }, function () { b.disabled = false; U.toast(t("err_generic"), "bad"); });
+      }
+      if (e.target.closest("[data-pubgh]")) startWaiting();
+    });
+  }
+  function startWaiting() {
+    pub.waiting = true; drawPubStrip();
+    clearInterval(pub.timer);
+    var n = 0;
+    pub.timer = setInterval(function () { if (++n > 40) { pub.waiting = false; clearInterval(pub.timer); drawPubStrip(); return; } checkLive(); }, 15000);
+  }
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-publish]")) publishDialog(); });
   function markNav() { U.$$(".sb-link").forEach(function (a) { a.classList.toggle("on", a.dataset.route === current.route); if (a.dataset.route === current.route) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }); }
   function setCrumbs(items) {
     var c = document.getElementById("crumbs");
@@ -273,7 +344,7 @@
     app.className = "";
     app.innerHTML = '<div class="gate"><div class="gate-card" role="dialog" aria-labelledby="gateT">' +
       '<img class="gate-logo" src="assets/logo.png" alt="ZAPFZONE" width="1181" height="337">' +
-      '<div class="gate-tag"><span class="badge b-demo">' + esc(t("demo")) + " · " + esc(t("app_name")) + "</span></div>" +
+      '<div class="gate-tag"><span class="badge b-purple">' + esc(t("app_name")) + "</span></div>" +
       '<h1 id="gateT">' + esc(t("gate_sub")) + "</h1>" +
       '<p class="sub"></p><ul>' +
       "<li>" + icon("check", 16) + "<span>" + esc(t("gate_p1")) + "</span></li>" +
@@ -303,6 +374,18 @@
   }
 
   function start() {
+    if (S.available() && S.read().status === "empty" && !start._triedLive) {
+      start._triedLive = true;
+      document.getElementById("app").innerHTML = '<div class="gate"><div class="gate-card"><p class="muted">' + esc(t("pub_state_check")) + "</p></div></div>";
+      S.fetchLive().then(function (r) {
+        if (r.ok && S.read().status === "empty") {
+          var res = S.save(r.doc, { keepMeta: true });
+          if (res.ok) { S.log("data.from_live", { revision: r.doc.revision }); store.fromLive = true; }
+        }
+        start();
+      });
+      return;
+    }
     store.init();
     if (store.state === "invalid") { invalidScreen(); return; }
     var app = document.getElementById("app");
@@ -312,6 +395,9 @@
     if (!location.hash) location.replace("#/dashboard");
     render();
     if (store.firstRun) { U.toast(t("first_run"), "info"); store.firstRun = false; }
+    if (store.fromLive) { U.toast(t("pub_loaded_live"), "info"); store.fromLive = false; }
+    checkLive();
+    if (!start._poll) { start._poll = setInterval(function () { if (!document.hidden) checkLive(); }, 5 * 60 * 1000); }
     if (store.state === "memory") U.toast(t("err_storage"), "warn");
   }
   function boot() {
@@ -439,7 +525,7 @@
     banner: function (b) {
       var url = b.image ? S.imageURLSync(b.image) : null;
       if (b.placement === "website-top") return '<div class="m-announce">' + esc(U.tx(b.title) || t("untitled")) + (U.tx(b.text) ? " · <span style=\"font-weight:400\">" + esc(U.tx(b.text)) + "</span>" : "") + "</div>";
-      return '<div class="m-banner" style="background:' + (url ? "linear-gradient(180deg,transparent,rgba(0,0,0,.75)),url(" + esc(url) + ") center/cover" : esc(b.gradient || "linear-gradient(150deg,#6d28d9,#09080D 70%)")) + '"><span class="pill">' + esc(t("demo")) + "</span><h4>" + esc(U.tx(b.title) || t("untitled")) + "</h4><p>" + esc(U.tx(b.text) || "") + "</p></div>";
+      return '<div class="m-banner" style="background:' + (url ? "linear-gradient(180deg,transparent,rgba(0,0,0,.75)),url(" + esc(url) + ") center/cover" : esc(b.gradient || "linear-gradient(150deg,#6d28d9,#09080D 70%)")) + '"><span class="pill">' + esc(t("preview_pill")) + "</span><h4>" + esc(U.tx(b.title) || t("untitled")) + "</h4><p>" + esc(U.tx(b.text) || "") + "</p></div>";
     },
     promo: function (p) {
       var val = p.value ? (p.discountType === "fixed" ? "−" + U.money(Math.round(p.value)) : "−" + p.value + " %") : "";
@@ -490,6 +576,6 @@
   window.ZZ = {
     store: store, L: L, views: views, go: go, render: render, setCrumbs: setCrumbs, table: table, preview: preview, sim: sim,
     imagePicker: imagePicker, bindImagePicker: bindImagePicker, pageHead: pageHead, stamp: stamp, adminName: adminName, ui: ui, saveUI: saveUI,
-    refreshChrome: refreshChrome, boot: boot, current: function () { return current; }
+    refreshChrome: refreshChrome, boot: boot, publish: publishDialog, pubStatus: pubStatus, checkLive: checkLive, current: function () { return current; }
   };
 })();

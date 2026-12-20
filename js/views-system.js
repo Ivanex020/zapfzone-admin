@@ -78,30 +78,22 @@
   Z.views.zclub = {
     render: function (root) {
       var zc = store.doc.zclub, levels = (zc.levels || []).slice().sort(function (a, b) { return a.minPoints - b.minPoints; });
-      var customers = store.list("customers");
-      var perLevel = levels.map(function (l) { return { label: l.name, value: customers.filter(function (c) { return c.zclub && c.zclub.levelId === l.id; }).length }; });
-      var redemptions = zc.redemptions || [];
-      var full = [];
-      customers.forEach(function (c) { for (var k = 1; k <= ((c.zclub && c.zclub.completedCards) || 0); k++) full.push({ id: c.id + "#" + k, customer: c, n: k }); });
       var demoStamps = 7;
-      root.innerHTML = Z.pageHead({ icon: "zclub", eyebrow: t("grp_engagement"), title: t("nav_zclub"), sub: t("zc_sub"), actions: U.simTag() }) +
+      root.innerHTML = Z.pageHead({ icon: "zclub", eyebrow: t("grp_engagement"), title: t("nav_zclub"), sub: t("zc_sub") }) +
         '<div class="stack" style="margin-bottom:16px"><div class="notice info">' + icon("info", 16) + "<span>" + esc(t("zc_separate")) + '</span></div><div class="notice demo">' + icon("shield", 16) + "<span>" + esc(t("zc_no_real")) + " " + esc(t("zc_app_note")) + "</span></div></div>" +
         '<div class="cols-12">' +
         '<div class="span-7 stack">' +
         card(t("zc_levels"), '<div class="list">' + levels.map(function (l) { return '<div class="li"><span class="badge b-purple" style="min-width:86px;justify-content:center">' + esc(l.name) + '</span><div class="grow"><b>' + esc(U.tx(l.benefit) || "–") + "</b><small>" + esc(t("zc_min_points")) + ": " + U.num(l.minPoints) + "</small></div>" + rowActions("levels", l.id) + "</div>"; }).join("") + "</div>", { flush: true, actions: addBtn("levels", t("zc_add_level")) }) +
         card(t("zc_points_rules"), '<div class="list">' + (zc.pointsRules || []).map(function (r) { return '<div class="li' + (r.active === false ? " inactive" : "") + '"><span class="badge b-info num">+' + r.points + '</span><div class="grow"><b>' + esc(U.tx(r.action) || "–") + "</b><small>" + esc(r.active === false ? t("inactive") : t("active")) + "</small></div>" + rowActions("rules", r.id, { toggle: r.active !== false }) + "</div>"; }).join("") + "</div>", { flush: true, actions: addBtn("rules", t("zc_add_rule")) }) +
-        card(t("zc_rewards"), '<div class="list">' + store.list("rewards").map(function (r) { var lv = levels.find(function (l) { return l.id === r.levelId; }); return '<div class="li' + (r.status !== "active" ? " inactive" : "") + '">' + icon("gift", 18) + '<div class="grow"><b>' + esc(U.tx(r.name) || "–") + "</b><small>" + esc(lv ? lv.name : "–") + " · " + (r.cost ? U.num(r.cost) + " Z-Points" : esc(t("zc_level_benefit"))) + '</small></div><span class="sim-tag">' + esc(t("demo")) + "</span>" + rowActions("rewards", r.id) + "</div>"; }).join("") + "</div>", { flush: true, actions: addBtn("rewards", t("zc_add_reward")) }) +
-        card(t("zc_achievements"), '<div class="list">' + (zc.achievements || []).map(function (a) { return '<div class="li' + (a.active === false ? " inactive" : "") + '">' + icon("spark", 18) + '<div class="grow"><b>' + esc(U.tx(a.name) || "–") + "</b><small>+" + a.points + " Z-Points (" + esc(t("demo")) + ")</small></div>" + rowActions("ach", a.id, { toggle: a.active !== false }) + "</div>"; }).join("") + "</div>", { flush: true, actions: addBtn("ach", t("zc_add_ach")) }) +
+        card(t("zc_rewards"), '<div class="list">' + store.list("rewards").map(function (r) { var lv = levels.find(function (l) { return l.id === r.levelId; }); return '<div class="li' + (r.status !== "active" ? " inactive" : "") + '">' + icon("gift", 18) + '<div class="grow"><b>' + esc(U.tx(r.name) || "–") + "</b><small>" + esc(lv ? lv.name : "–") + " · " + (r.cost ? U.num(r.cost) + " Z-Points" : esc(t("zc_level_benefit"))) + '</small></div>' + rowActions("rewards", r.id) + "</div>"; }).join("") + "</div>", { flush: true, actions: addBtn("rewards", t("zc_add_reward")) }) +
+        card(t("zc_achievements"), '<div class="list">' + (zc.achievements || []).map(function (a) { return '<div class="li' + (a.active === false ? " inactive" : "") + '">' + icon("spark", 18) + '<div class="grow"><b>' + esc(U.tx(a.name) || "–") + "</b><small>+" + a.points + " Z-Points </small></div>" + rowActions("ach", a.id, { toggle: a.active !== false }) + "</div>"; }).join("") + "</div>", { flush: true, actions: addBtn("ach", t("zc_add_ach")) }) +
         "</div>" +
         '<div class="span-5 stack">' +
         card(t("zc_stammkarte"), '<div class="stampcard" aria-label="' + esc(t("zc_positions")) + '">' + Array.from({ length: S.FIXED_RULES.stammkarte.positions }, function (_, i) { return '<div class="stamp' + (i < demoStamps ? " on" : "") + '"><img src="assets/logo-drop.png" alt="" width="120" height="153"><span class="no">' + (i + 1) + "</span></div>"; }).join("") + "</div>" +
           '<div class="rule" style="margin-top:12px"><span class="lk">' + icon("lock", 15) + "</span><div><b>" + esc(t("rule_stamps")) + "</b><small>" + esc(t("zc_positions")) + "</small></div></div>" +
           '<dl class="kv" style="margin-top:14px"><dt>' + esc(t("zc_card_reward")) + "</dt><dd>" + esc(U.tx(zc.stammkarte && zc.stammkarte.reward) || "–") + "</dd><dt>" + esc(t("note")) + "</dt><dd>" + esc(U.tx(zc.stammkarte && zc.stammkarte.rewardNote) || "–") + "</dd></dl>" +
           '<div class="help" style="margin-top:8px">' + esc(t("zc_demo_stamps", { n: demoStamps })) + "</div>", { actions: '<button class="btn btn-sm" data-stk>' + icon("edit", 14) + esc(t("edit")) + "</button>" }) +
-        card(t("zc_history"), full.length ? '<div class="list" style="max-height:340px;overflow:auto">' + full.slice(0, 40).map(function (f) { var r = redemptions.find(function (x) { return x.id === f.id; }); return '<div class="li"><span class="avatar" style="width:32px;height:32px">' + esc(f.customer.name.split(" ").map(function (x) { return x[0]; }).join("")) + '</span><div class="grow"><b>' + esc(f.customer.name) + "</b><small>" + esc(t("zc_card_n", { n: f.n })) + (r ? " · " + esc(U.fmtDate(r.at)) : "") + "</small></div>" + (r ? '<span class="badge b-good">' + esc(t("zc_redeemed")) + '</span><button class="btn btn-ghost btn-sm" data-unredeem="' + esc(f.id) + '">' + esc(t("undo")) + "</button>" : '<span class="badge b-neutral">' + esc(t("zc_open")) + '</span><button class="btn btn-sm" data-redeem="' + esc(f.id) + '">' + esc(t("zc_redeem")) + "</button>") + "</div>"; }).join("") + "</div>" : U.empty(t("no_results"), t("empty_text"), "", "zclub"), { flush: true, sub: t("zc_no_real") }) +
-        card(t("zc_loyalty_history"), '<div id="zcLv"></div>', { sub: t("zc_members_per_level") }) +
         "</div></div>";
-      U.$("#zcLv", root).innerHTML = U.hbars(perLevel);
       var specs = {
         levels: { get: function (d) { return d.zclub.levels; }, prefix: "lvl", log: "zclub.level", addLabel: t("zc_add_level"), min: 1, max: 10, label: function (x) { return x.name; },
           blank: function () { return { name: "", minPoints: 0, benefit: {} }; },
@@ -149,8 +141,8 @@
         card(t("gm_quiz"), '<dl class="kv"><dt>' + esc(t("gm_questions")) + '</dt><dd class="num">' + (g.quiz && g.quiz.questionsPerRound) + '</dd></dl><p class="muted" style="margin:12px 0 0">' + esc(U.tx(g.quiz && g.quiz.description) || "") + "</p>", { actions: '<button class="btn btn-sm" data-gedit="quiz">' + icon("edit", 14) + esc(t("edit")) + "</button>" }) +
         card(t("gm_daily"), '<p class="muted" style="margin:0">' + esc(U.tx(g.dailyChallenge && g.dailyChallenge.description) || "–") + "</p>", { actions: '<button class="btn btn-sm" data-gedit="dailyChallenge">' + icon("edit", 14) + esc(t("edit")) + "</button>" }) +
         '</div><div class="span-7 stack">' +
-        card(t("gm_wheel") + " · " + t("gm_segments"), '<div class="list">' + (g.wheel.segments || []).map(function (s, i) { return '<div class="li"><span class="rank">' + (i + 1) + '</span><div class="grow"><b>' + esc(U.tx(s.label) || "–") + "</b><small>" + esc(t("gm_kind_" + s.kind)) + (s.value != null ? " · " + esc(String(s.value)) : "") + '</small></div><span class="sim-tag">' + esc(t("demo")) + "</span>" + rowActions("segments", s.id) + "</div>"; }).join("") + "</div>", { flush: true, sub: t("rule_wheel") + " · " + t("rule_no_paid"), actions: addBtn("segments", t("add")) }) +
-        card(t("gm_missions"), '<div class="list">' + (g.missions || []).map(function (m) { return '<div class="li' + (m.active === false ? " inactive" : "") + '">' + icon("bolt", 18) + '<div class="grow"><b>' + esc(U.tx(m.title) || t(MISSION_LABEL[m.key] || "untitled")) + "</b><small>" + esc(t("gm_target")) + ": " + m.target + " · +" + m.points + " Z-Points (" + esc(t("demo")) + ")</small></div>" + rowActions("missions", m.id, { toggle: m.active !== false }) + "</div>"; }).join("") + "</div>", { flush: true, actions: addBtn("missions", t("add")) }) +
+        card(t("gm_wheel") + " · " + t("gm_segments"), '<div class="list">' + (g.wheel.segments || []).map(function (s, i) { return '<div class="li"><span class="rank">' + (i + 1) + '</span><div class="grow"><b>' + esc(U.tx(s.label) || "–") + "</b><small>" + esc(t("gm_kind_" + s.kind)) + (s.value != null ? " · " + esc(String(s.value)) : "") + "</small></div>" + rowActions("segments", s.id) + "</div>"; }).join("") + "</div>", { flush: true, sub: t("rule_wheel") + " · " + t("rule_no_paid") + " · " + (g.wheel.redeemable ? t("gm_redeem_on") : t("gm_redeem_off")), actions: '<button class="btn btn-sm" data-gedit="wheel">' + icon("edit", 14) + esc(t("gm_redeem_btn")) + "</button>" + addBtn("segments", t("add")) }) +
+        card(t("gm_missions"), '<div class="list">' + (g.missions || []).map(function (m) { return '<div class="li' + (m.active === false ? " inactive" : "") + '">' + icon("bolt", 18) + '<div class="grow"><b>' + esc(U.tx(m.title) || t(MISSION_LABEL[m.key] || "untitled")) + "</b><small>" + esc(t("gm_target")) + ": " + m.target + " · +" + m.points + " Z-Points </small></div>" + rowActions("missions", m.id, { toggle: m.active !== false }) + "</div>"; }).join("") + "</div>", { flush: true, actions: addBtn("missions", t("add")) }) +
         card(t("gm_special"), (g.specialEvents || []).length ? '<div class="list">' + g.specialEvents.map(function (s) { return '<div class="li' + (s.active === false ? " inactive" : "") + '">' + icon("spark", 18) + '<div class="grow"><b>' + esc(U.tx(s.title) || "–") + "</b><small>" + esc(s.startsAt || "∞") + " – " + esc(s.endsAt || "∞") + "</small></div>" + rowActions("special", s.id, { toggle: s.active !== false }) + "</div>"; }).join("") + "</div>" : U.empty(t("no_results"), t("empty_text"), "", "games"), { flush: true, actions: addBtn("special", t("gm_add_special")) }) +
         "</div></div>";
       var specs = {
@@ -170,9 +162,10 @@
         var b = e.target.closest("[data-gedit]"); if (!b) return;
         var k = b.dataset.gedit, item = S.clone(g[k] || {});
         var fields = [{ name: "description", label: t("description"), type: "i18n", multiline: true, maxlength: 240 }];
+        if (k === "wheel") fields = [{ name: "redeemable", label: t("gm_redeem_label"), type: "switch" }, { name: "redeemNote", label: t("gm_redeem_note"), type: "i18n", maxlength: 120 }];
         if (k === "reaction") fields.unshift({ name: "durationSec", label: t("gm_duration"), type: "number", min: 10, max: 120, required: true });
         if (k === "quiz") fields.unshift({ name: "questionsPerRound", label: t("gm_questions"), type: "number", min: 3, max: 15, required: true });
-        itemEditor({ title: t("act_" + k), item: item, fields: fields, note: k === "reaction" ? t("rule_reaction") + " · " + t("rule_reset") : null, onSave: function (it) {
+        itemEditor({ title: t("act_" + k), item: item, fields: fields, note: k === "reaction" ? t("rule_reaction") + " · " + t("rule_reset") : k === "wheel" ? t("gm_redeem_help") : null, onSave: function (it) {
           return store.commit(function (d) { d.games[k] = it; }, "games.updated", { name: t("act_" + k) }) ? (U.toast(t("saved")), Z.render(), true) : false;
         } });
       });
@@ -289,7 +282,7 @@
       });
       root.addEventListener("click", function (e) {
         var a;
-        if (e.target.closest("[data-export]")) { U.download("zapfzone-demo-data-" + S.berlinDay() + ".json", S.exportJSON(store.doc), "application/json"); S.log("data.exported", null, Z.adminName()); U.toast(t("exported")); }
+        if (e.target.closest("[data-export]")) { U.download("zapfzone-daten-" + S.berlinDay() + ".json", S.exportJSON(store.doc), "application/json"); S.log("data.exported", null, Z.adminName()); U.toast(t("exported")); }
         if (e.target.closest("[data-reset]")) {
           U.confirm({ title: t("set_reset_confirm"), text: t("set_reset_text"), ok: t("reset_demo") }).then(function (y) {
             if (!y) return;

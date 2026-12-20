@@ -1,16 +1,26 @@
 # Контракт данных `zapfzone.shared.demo.v1`
 
-Один JSON-документ в `localStorage` origin `ivanex020.github.io`. Пишет только админка, читают сайт и приложение.
+Один JSON-документ. Черновик лежит в `localStorage` origin `ivanex020.github.io`, опубликованная версия — в файле
+`zapfzone-admin/data/live.json` на GitHub Pages. Пишет только админка, читают сайт и приложение.
+Название ключа содержит `demo` по историческим причинам: менять его значит потерять уже сохранённые данные.
+
+## Публикация
+
+- `ZZShared.buildPublish(doc)` → текст `live.json`: `{ publishedAt, service, namespace, doc }`. В `doc` пустые `orders` и `customers`, картинки `asset:` заменены на `data:`-URL, `revision` и `updatedAt` как у черновика.
+- `ZZShared.fetchLive()` загружает файл (`cache: no-store`), проверяет его так же, как импорт, и кладёт в `zapfzone.shared.live.v1`. При 404 кэш удаляется и страницы возвращаются к своим данным.
+- `ZZShared.current()` отдаёт черновик, если его `updatedAt` не старше опубликованного, иначе опубликованную версию. Превью внутри админки всегда показывает черновик.
+- Админка считает версию опубликованной, когда `revision` и `updatedAt` в `live.json` совпадают с черновиком.
 
 ## Ключи
 
 | Ключ | Кто пишет | Что |
 |---|---|---|
 | `zapfzone.shared.demo.v1` | админка | основной документ |
+| `zapfzone.shared.live.v1` | сайт, приложение, админка | кэш последнего загруженного `live.json` |
 | `zapfzone.shared.demo.v1.log` | админка | журнал действий (макс. 500) |
 | `zapfzone.shared.demo.v1.backup.<ts>` | админка | резервные копии перед миграцией, импортом, сбросом (хранятся 3) |
 | `zapfzone.shared.demo.v1.admin.ui`, `.admin.lang` | админка | настройки интерфейса |
-| sessionStorage `zapfzone.shared.demo.v1.admin.session` | админка | флаг демо-входа (не защита) |
+| sessionStorage `zapfzone.shared.demo.v1.admin.session` | админка | флаг входа (не защита) |
 | sessionStorage `zapfzone.shared.demo.v1.web.seen` | сайт | какие уведомления посетитель уже закрыл |
 | IndexedDB `zapfzone-shared-assets` / `assets` | админка | сжатые картинки, ссылка `asset:<id>` |
 
@@ -60,6 +70,8 @@
 | События | блок «Kommende Events» в «Aktionen» | раздел событий и активности |
 | Уведомления | всплывающая карточка (раз за сессию) | почтовый ящик |
 | Тексты hero, разделы, контакты | да | заголовок главной |
+| Уровни Z-Club (название, порог) | — | уровни |
+| Сектора колеса, `games.wheel.redeemable`, `redeemNote` | — | колесо (1 вращение в день остаётся в коде приложения) |
 
 ## Изменения в существующих проектах (PR)
 

@@ -404,8 +404,9 @@
   function empty(title, text, actionHtml, ic) {
     return '<div class="empty"><div class="em-ic">' + icon(ic || "spark", 26) + "</div><h3>" + esc(title) + "</h3><p>" + esc(text) + "</p>" + (actionHtml || "") + "</div>";
   }
-  function simTag() { return '<span class="sim-tag">' + icon("info", 11) + esc(t("an_sim_label")) + "</span>"; }
-  function realTag() { return '<span class="real-tag">' + icon("check", 11) + esc(t("an_real_label")) + "</span>"; }
+  /* labels from the demo era; kept as no-ops so old call sites stay valid */
+  function simTag() { return ""; }
+  function realTag() { return ""; }
 
   /* thumbnails: product image or app-like swatch */
   function thumb(item, size) {

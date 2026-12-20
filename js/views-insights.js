@@ -1,89 +1,89 @@
-/* Dashboard, Analytics, Activity log */
+/* Dashboard, Analytics, Activity log
+   Only real numbers: what is in the catalog and content, plus actions in this admin.
+   Website and app send no usage data (no server), so nothing is estimated here. */
 (function () {
   "use strict";
   var S = window.ZZShared, I = window.ZZI18N, U = window.ZZUI, Z = window.ZZ, t = I.t, esc = U.esc, icon = U.icon;
   var store = Z.store, L = Z.L;
-  var C = { w: "#a855f7", a: "#0d9488", s3: "#d97706", s4: "#3b82f6", s5: "#ec4899" };
+  var C = { w: "#a855f7", a: "#0d9488", s3: "#d97706", s4: "#3b82f6", s5: "#ec4899", n: "#4b4560" };
 
-  function dayKeys(n) { var today = S.berlinDay(), out = []; for (var i = n - 1; i >= 0; i--) out.push(window.ZZSeed.addDays(today, -i)); return out; }
-  function shortDay(k) { return U.fmtDate(k, { day: "2-digit", month: "2-digit" }); }
-  function longDay(k) { return U.fmtDate(k, { weekday: "short", day: "2-digit", month: "short" }); }
-  function ordersIn(days, plat) {
-    var from = days[0], to = days[days.length - 1];
-    return store.list("orders").filter(function (o) { var d = o.createdAt.slice(0, 10); return d >= from && d <= to && (plat === "all" || o.platform === plat); });
-  }
-  function revenue(list) { return list.filter(function (o) { return o.status !== "cancelled"; }).reduce(function (s, o) { return s + o.total; }, 0); }
-  function perDay(days, list, fn) { var m = {}; days.forEach(function (d) { m[d] = 0; }); list.forEach(function (o) { var d = o.createdAt.slice(0, 10); if (d in m) m[d] += fn(o); }); return days.map(function (d) { return m[d]; }); }
-  function moneyShort(c, axis) { var v = c / 100; if (axis && v >= 1000) return (v / 1000).toFixed(v >= 10000 ? 0 : 1) + "k €"; return axis ? Math.round(v) + " €" : U.money(c); }
-  function delta(cur, prev) {
-    if (!prev) return "";
-    var p = Math.round((cur - prev) / prev * 100);
-    return '<span class="delta ' + (p >= 0 ? "up" : "down") + '">' + (p >= 0 ? "↑" : "↓") + " " + Math.abs(p) + " %</span>";
-  }
   function liveCounts(plat) {
     var v = S.forPlatform(store.doc, plat);
     return v ? { p: v.products.length, b: v.banners.length, e: v.events.length, pr: v.promotions.length } : { p: 0, b: 0, e: 0, pr: 0 };
   }
+  function promoState(p, day) {
+    if (p.status !== "active") return "inactive";
+    if (p.startsAt && day < p.startsAt) return "scheduled";
+    if (p.endsAt && day > p.endsAt) return "ended";
+    return "running";
+  }
+  function upcomingEvents(d, day) {
+    return d.events.filter(function (e) { return S.isLive(e) && e.date && e.date >= day; })
+      .sort(function (a, b) { return (a.date + (a.time || "")) < (b.date + (b.time || "")) ? -1 : 1; });
+  }
+  function lowStock(d) {
+    var th = d.settings.lowStockThreshold || 5;
+    return d.products.filter(function (p) { return p.status === "active" && !p.priceOnRequest && typeof p.stock === "number" && p.stock <= th; });
+  }
+  /* things that need attention, all derived from the data itself */
+  function todos(d, day) {
+    var out = [], act = d.products.filter(function (p) { return p.status === "active" && p.publication !== "draft"; });
+    var noPrice = act.filter(function (p) { return !p.priceOnRequest && !(p.price > 0); });
+    var test = act.filter(function (p) { return /testprodukt|test product/i.test(U.tx(p.description) + " " + U.tx(p.shortDescription)); });
+    var out0 = act.filter(function (p) { return p.stock <= 0 || p.availability === "out_of_stock"; });
+    var low = lowStock(d).filter(function (p) { return p.stock > 0; });
+    var ending = d.promotions.filter(function (p) { return promoState(p, day) === "running" && p.endsAt && p.endsAt <= window.ZZSeed.addDays(day, 3); });
+    var ended = d.promotions.filter(function (p) { return promoState(p, day) === "ended"; });
+    var pastEv = d.events.filter(function (e) { return S.isLive(e) && e.date && e.date < day; });
+    if (Z.pubStatus && (Z.pubStatus() === "diff" || Z.pubStatus() === "none")) out.push({ tone: "warn", ic: "upload", text: t(Z.pubStatus() === "none" ? "todo_publish_first" : "todo_publish"), href: null, act: "publish" });
+    if (test.length) out.push({ tone: "warn", ic: "products", text: t("todo_test", { n: test.length }), href: "#/products" });
+    if (noPrice.length) out.push({ tone: "bad", ic: "euro", text: t("todo_noprice", { n: noPrice.length }), href: "#/products" });
+    if (out0.length) out.push({ tone: "bad", ic: "alert", text: t("todo_out", { n: out0.length }) + ": " + out0.slice(0, 3).map(function (p) { return L.productName(p); }).join(", ") + (out0.length > 3 ? " +" + (out0.length - 3) : ""), href: "#/products" });
+    if (low.length) out.push({ tone: "warn", ic: "alert", text: t("todo_low", { n: low.length }) + ": " + low.slice(0, 3).map(function (p) { return L.productName(p); }).join(", ") + (low.length > 3 ? " +" + (low.length - 3) : ""), href: "#/products" });
+    if (ending.length) out.push({ tone: "info", ic: "promotions", text: t("todo_ending", { n: ending.length }), href: "#/promotions" });
+    if (ended.length) out.push({ tone: "info", ic: "promotions", text: t("todo_ended", { n: ended.length }), href: "#/promotions" });
+    if (pastEv.length) out.push({ tone: "info", ic: "events", text: t("todo_past_events", { n: pastEv.length }), href: "#/events" });
+    return out;
+  }
 
   /* ===================== DASHBOARD ===================== */
-  var dashState = { plat: "all", range: 30 };
   Z.views.dashboard = {
     render: function (root) {
-      var d = store.doc, st = dashState;
-      var days = dayKeys(st.range), prevDays = dayKeys(st.range * 2).slice(0, st.range);
-      var orders = ordersIn(days, st.plat), prevOrders = ordersIn(prevDays, st.plat);
-      var prods = d.products.filter(function (p) { return st.plat === "all" || S.visibleOn(p, st.plat); });
-      var active = prods.filter(function (p) { return p.status === "active"; }).length;
-      var promos = d.promotions.filter(function (p) { return p.status === "active" && (st.plat === "all" || S.visibleOn(p, st.plat)); }).length;
-      var profiles = d.customers.filter(function (c) { return st.plat === "all" || c.platform === st.plat; }).length;
-      var rev = revenue(orders), prevRev = revenue(prevOrders);
-      var w = liveCounts("website"), a = liveCounts("app");
-      var hr = new Date().getHours();
-      var lowStock = d.products.filter(function (p) { return p.status === "active" && p.stock <= (d.settings.lowStockThreshold || 5) && !p.priceOnRequest; });
-
-      root.innerHTML = Z.pageHead({ icon: "dashboard", eyebrow: U.fmtDate(new Date(), { weekday: "long", day: "numeric", month: "long" }), title: t("dash_title") + ", " + Z.adminName().split(" ")[0], sub: t("dash_sub"),
-        actions: '<div class="seg" data-dseg="plat">' + [["all", t("all")], ["website", t("website")], ["app", t("app")]].map(function (o) { return '<button data-v="' + o[0] + '" class="' + (st.plat === o[0] ? "on" : "") + '">' + esc(o[1]) + "</button>"; }).join("") + "</div>" +
-          '<div class="seg" data-dseg="range">' + [[7, t("last7")], [30, t("last30")], [60, t("last60")]].map(function (o) { return '<button data-v="' + o[0] + '" class="' + (st.range === o[0] ? "on" : "") + '">' + esc(o[1]) + "</button>"; }).join("") + "</div>" }) +
+      var d = store.doc, day = S.berlinDay();
+      var act = d.products.filter(function (p) { return p.status === "active"; }).length;
+      var pr = { running: 0, scheduled: 0, ended: 0, inactive: 0 };
+      d.promotions.forEach(function (p) { pr[promoState(p, day)]++; });
+      var ev = upcomingEvents(d, day), next = ev[0];
+      var w = liveCounts("website"), a = liveCounts("app"), low = lowStock(d), td = todos(d, day);
+      root.innerHTML = Z.pageHead({ icon: "dashboard", eyebrow: U.fmtDate(new Date(), { weekday: "long", day: "numeric", month: "long" }), title: t("dash_title"), sub: t("dash_sub") }) +
         '<div class="kpis">' +
-        kpi("products", t("kpi_products"), U.num(prods.length), '<span class="badge b-good">' + U.num(active) + " " + esc(t("active")) + '</span><span class="badge b-neutral">' + U.num(prods.length - active) + " " + esc(t("inactive")) + "</span>", false, "#/products") +
-        kpi("orders", t("kpi_orders"), U.num(orders.length), delta(orders.length, prevOrders.length) + "<span>" + esc(t("vs_prev")) + "</span>", false, "#/orders") +
-        kpi("euro", t("kpi_revenue"), moneyShort(rev), delta(rev, prevRev) + U.simTag(), true, "#/analytics") +
-        kpi("promotions", t("kpi_promos"), U.num(promos), "<span>" + esc(t("kpi_profiles")) + ": <b class='num' style='color:var(--text)'>" + U.num(profiles) + "</b></span>", false, "#/promotions") +
+        kpi("products", t("kpi_products"), U.num(d.products.length), '<span class="badge b-good">' + U.num(act) + " " + esc(t("active")) + '</span><span class="badge b-neutral">' + U.num(d.products.length - act) + " " + esc(t("inactive")) + "</span>", false, "#/products") +
+        kpi("promotions", t("kpi_promos"), U.num(pr.running), "<span>" + esc(t("promo_scheduled")) + ": <b class='num' style='color:var(--text)'>" + pr.scheduled + "</b></span>", true, "#/promotions") +
+        kpi("events", t("ev_upcoming"), U.num(ev.length), "<span>" + esc(next ? U.fmtDate(next.date, { day: "2-digit", month: "short" }) + (next.time ? " · " + next.time : "") + " · " + (U.tx(next.title) || "") : t("dash_no_events")) + "</span>", false, "#/events") +
+        kpi("alert", t("low_stock"), U.num(low.length), "<span>" + esc(t("dash_threshold", { n: d.settings.lowStockThreshold || 5 })) + "</span>", false, "#/products") +
         "</div>" +
         '<div class="cols-12" style="margin-top:16px">' +
-        '<div class="card span-8"><div class="card-head"><div><h2 class="sec">' + esc(t("revenue_chart")) + '</h2><div class="sub">' + esc(t(st.range === 7 ? "last7" : st.range === 30 ? "last30" : "last60")) + " · " + esc(st.plat === "all" ? t("both") : t(st.plat)) + "</div></div>" + U.simTag() + '</div><div class="card-body"><div id="revChart"></div></div></div>' +
-        '<div class="card span-4"><div class="card-head"><h2 class="sec">' + esc(t("platform_overview")) + '</h2><span class="badge b-good"><span class="dot"></span>' + esc(t("implemented")) + '</span></div><div class="card-body stack">' +
+        '<div class="card span-7"><div class="card-head"><h2 class="sec">' + esc(t("dash_todo")) + '</h2><span class="badge ' + (td.length ? "b-warn" : "b-good") + '">' + td.length + '</span></div><div class="list" id="todoList"></div></div>' +
+        '<div class="card span-5"><div class="card-head"><h2 class="sec">' + esc(t("platform_overview")) + '</h2></div><div class="card-body stack">' +
         platCard("w", "website", t("website_status"), w) + platCard("a", "app", t("app_status"), a) +
         '<div class="row wrap"><a class="btn btn-sm" href="#/website">' + icon("website", 14) + esc(t("nav_website")) + '</a><a class="btn btn-sm" href="#/app">' + icon("app", 14) + esc(t("nav_app")) + "</a></div>" +
-        (lowStock.length ? '<div class="notice warn">' + icon("alert", 16) + "<span><b>" + esc(t("low_stock")) + ":</b> " + lowStock.slice(0, 4).map(function (p) { return esc(L.productName(p)); }).join(", ") + (lowStock.length > 4 ? " +" + (lowStock.length - 4) : "") + "</span></div>" : "") +
         "</div></div>" +
-        '<div class="card span-7"><div class="card-head"><div><h2 class="sec">' + esc(t("orders_chart")) + '</h2><div class="sub">' + esc(t("orders_n", { n: U.num(orders.length) })) + '</div></div><div class="legend">' + (st.plat !== "app" ? '<span><i style="background:' + C.w + '"></i>' + esc(t("website")) + "</span>" : "") + (st.plat !== "website" ? '<span><i style="background:' + C.a + '"></i>' + esc(t("app")) + "</span>" : "") + "</div></div>" + '<div class="card-body"><div id="ordChart"></div></div></div>' +
-        '<div class="card span-5"><div class="card-head"><h2 class="sec">' + esc(t("popular_products")) + "</h2>" + U.simTag() + '</div><div class="list" id="popList"></div></div>' +
-        '<div class="card span-7"><div class="card-head"><h2 class="sec">' + esc(t("latest_orders")) + '</h2><a class="btn btn-sm btn-ghost" href="#/orders">' + esc(t("view_all")) + icon("chev", 14) + '</a></div><div class="list" id="latestList"></div></div>' +
-        '<div class="card span-5"><div class="card-head"><h2 class="sec">' + esc(t("recent_changes")) + "</h2>" + U.realTag() + '</div><div class="list" id="changeList"></div></div>' +
-        "</div>" +
-        '<div class="notice demo" style="margin-top:16px">' + icon("info", 16) + "<span>" + esc(t("demo_data_notice")) + "</span></div>";
-
-      U.$$("[data-dseg] button", root).forEach(function (b) {
-        b.addEventListener("click", function () { var k = b.parentElement.dataset.dseg; st[k] = k === "range" ? +b.dataset.v : b.dataset.v; Z.views.dashboard.render(root); });
+        '<div class="card span-7"><div class="card-head"><h2 class="sec">' + esc(t("dash_today_live")) + '</h2></div><div class="list" id="liveList"></div></div>' +
+        '<div class="card span-5"><div class="card-head"><h2 class="sec">' + esc(t("recent_changes")) + '</h2><a class="btn btn-sm btn-ghost" href="#/activity">' + esc(t("view_all")) + icon("chev", 14) + '</a></div><div class="list" id="changeList"></div></div>' +
+        "</div>";
+      U.$("#todoList", root).innerHTML = td.length ? td.map(function (x) {
+        var inner = '<span class="rank" style="background:var(--' + (x.tone === "bad" ? "bad" : x.tone === "warn" ? "warn" : "info") + '-bg);color:var(--' + (x.tone === "bad" ? "bad" : x.tone === "warn" ? "warn" : "info") + ')">' + icon(x.ic, 12) + '</span><div class="grow"><b style="font-weight:500;white-space:normal;overflow:visible">' + esc(x.text) + "</b></div>" + icon("chev", 14);
+        return x.act === "publish" ? '<button class="li" data-publish style="width:100%;text-align:left;background:none;border:0;color:inherit;cursor:pointer">' + inner + "</button>" : '<a class="li" href="' + x.href + '">' + inner + "</a>";
+      }).join("") : U.empty(t("dash_todo_none"), t("dash_todo_none_text"), "", "check");
+      var vw = S.forPlatform(d, "website"), va = S.forPlatform(d, "app"), seen = {}, live = [];
+      [vw, va].forEach(function (v) {
+        v.promotions.forEach(function (p) { if (!seen[p.id]) { seen[p.id] = 1; live.push({ ic: "promotions", name: U.tx(p.title) || p.id, sub: t("nav_promotions") + (p.endsAt ? " · " + t("until_date", { d: U.fmtDate(p.endsAt) }) : ""), vis: p.visibility, href: "#/promotions/" + p.id }); } });
+        v.banners.forEach(function (b) { if (!seen[b.id]) { seen[b.id] = 1; live.push({ ic: "image", name: U.tx(b.title) || b.id, sub: t("banners"), vis: b.visibility, href: b.placement === "app-home" ? "#/app" : "#/website" }); } });
+        v.notifications.forEach(function (n) { if (!seen[n.id]) { seen[n.id] = 1; live.push({ ic: "notifications", name: U.tx(n.title) || n.id, sub: t("nav_notifications"), vis: n.visibility, href: "#/notifications/" + n.id }); } });
       });
-      U.lineChart(U.$("#revChart", root), { labels: days.map(shortDay), tipLabels: days.map(longDay), area: true, height: 250, label: t("revenue_chart"),
-        series: [{ name: t("revenue_label"), color: C.w, values: perDay(days, orders.filter(function (o) { return o.status !== "cancelled"; }), function (o) { return o.total; }) }], fmtY: moneyShort });
-      var series = [];
-      if (st.plat !== "app") series.push({ name: t("website"), color: C.w, values: perDay(days, orders.filter(function (o) { return o.platform === "website"; }), function () { return 1; }) });
-      if (st.plat !== "website") series.push({ name: t("app"), color: C.a, values: perDay(days, orders.filter(function (o) { return o.platform === "app"; }), function () { return 1; }) });
-      U.barChart(U.$("#ordChart", root), { labels: days.map(shortDay), tipLabels: days.map(longDay), series: series, height: 230, label: t("orders_chart") });
-      var cnt = {};
-      orders.forEach(function (o) { if (o.status === "cancelled") return; o.items.forEach(function (it) { cnt[it.productId] = (cnt[it.productId] || 0) + it.qty; }); });
-      var top = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; }).slice(0, 6), maxC = cnt[top[0]] || 1;
-      U.$("#popList", root).innerHTML = top.length ? top.map(function (id, i) {
-        var p = L.product(id);
-        return '<a class="li" href="#/products/' + esc(id) + '"><span class="rank">' + (i + 1) + "</span>" + U.thumb(p) + '<div class="grow"><b>' + esc(L.productName(id)) + '</b><div class="bar-mini"><i style="width:' + (cnt[id] / maxC * 100) + '%"></i></div></div><span class="num muted" style="font-size:12.5px">' + esc(t("units_sold", { n: cnt[id] })) + "</span></a>";
-      }).join("") : U.empty(t("no_results"), t("demo_data_notice"), "", "chart");
-      var latest = store.list("orders").filter(function (o) { return st.plat === "all" || o.platform === st.plat; }).slice(0, 6);
-      U.$("#latestList", root).innerHTML = latest.map(function (o) {
-        return '<a class="li" href="#/orders/' + esc(o.id) + '"><span class="avatar" style="width:34px;height:34px;font-size:11px;background:' + (o.platform === "app" ? "linear-gradient(135deg,#0d9488,#115e59)" : "") + '">' + esc(L.customerName(o.customerId).split(" ").map(function (x) { return x[0]; }).join("")) + '</span><div class="grow"><b>' + esc(o.number) + " · " + esc(L.customerName(o.customerId)) + "</b><small>" + esc(U.fmtDateTime(o.createdAt)) + " · " + esc(t("del_" + o.delivery)) + "</small></div>" + U.orderBadge(o.status) + '<b class="num" style="min-width:70px;text-align:right">' + esc(U.money(o.total)) + "</b></a>";
-      }).join("");
+      U.$("#liveList", root).innerHTML = live.length ? live.slice(0, 10).map(function (x) {
+        return '<a class="li" href="' + esc(x.href) + '"><span class="rank" style="background:rgba(168,85,247,.14);color:var(--purple-2)">' + icon(x.ic, 12) + '</span><div class="grow"><b>' + esc(x.name) + "</b><small>" + esc(x.sub) + "</small></div>" + U.platBadge(x.vis || "both") + "</a>";
+      }).join("") : U.empty(t("dash_nothing_live"), t("dash_nothing_live_text"), "", "promotions");
       var log = S.readLog().slice(0, 7);
       U.$("#changeList", root).innerHTML = log.length ? log.map(function (l) {
         return '<div class="li"><span class="rank" style="background:rgba(168,85,247,.14);color:var(--purple-2)">' + icon("activity", 12) + '</span><div class="grow"><b>' + esc(L.logLabel(l.action)) + "</b><small>" + esc(l.detail && l.detail.name ? l.detail.name : "") + "</small></div><small class=\"faint nowrap\">" + esc(U.relTime(l.at)) + "</small></div>";
@@ -94,101 +94,65 @@
     return '<a class="card kpi' + (accent ? " accent" : "") + '" href="' + href + '" style="color:inherit"><div class="k-lbl"><span class="k-ic">' + icon(ic, 15) + "</span>" + esc(label) + '</div><div class="k-val">' + esc(val) + '</div><div class="k-foot">' + foot + "</div></a>";
   }
   function platCard(cls, plat, label, c) {
-    return '<div class="plat-card"><span class="pc-ic ' + cls + '">' + icon(plat, 20) + '</span><div class="grow"><b>' + esc(label) + ' <span class="dot live" style="margin-left:6px;vertical-align:middle"></span></b><small>' + esc(t("st_live_items", { p: c.p, b: c.b, e: c.e })) + "</small><small>" + esc(t("st_connected")) + '</small></div><a class="btn btn-icon btn-sm btn-ghost" href="../' + (plat === "website" ? "zapfzone" : "zapfzone-app") + '/" target="_blank" rel="noopener" aria-label="' + esc(t(plat === "website" ? "open_website" : "open_app")) + '">' + icon("ext", 15) + "</a></div>";
+    return '<div class="plat-card"><span class="pc-ic ' + cls + '">' + icon(plat, 20) + '</span><div class="grow"><b>' + esc(label) + "</b><small>" + esc(t("st_live_items", { p: c.p, b: c.b, e: c.e })) + '</small></div><a class="btn btn-icon btn-sm btn-ghost" href="../' + (plat === "website" ? "zapfzone" : "zapfzone-app") + '/" target="_blank" rel="noopener" aria-label="' + esc(t(plat === "website" ? "open_website" : "open_app")) + '">' + icon("ext", 15) + "</a></div>";
   }
 
-  /* ===================== ANALYTICS ===================== */
-  var anState = { plat: "all", range: 30, tables: {} };
+  /* ===================== ANALYTICS (catalog and content figures) ===================== */
+  var anState = { tables: {} };
   Z.views.analytics = {
     render: function (root) {
-      var st = anState, d = store.doc;
-      var days = dayKeys(st.range), orders = ordersIn(days, st.plat), valid = orders.filter(function (o) { return o.status !== "cancelled"; });
-      root.innerHTML = Z.pageHead({ icon: "analytics", eyebrow: t("nav_analytics"), title: t("nav_analytics"), sub: t("an_sub"),
-        actions: '<div class="seg" data-aseg="plat">' + [["all", t("all")], ["website", t("website")], ["app", t("app")]].map(function (o) { return '<button data-v="' + o[0] + '" class="' + (st.plat === o[0] ? "on" : "") + '">' + esc(o[1]) + "</button>"; }).join("") + "</div>" +
-          '<div class="seg" data-aseg="range">' + [[7, t("last7")], [30, t("last30")], [60, t("last60")]].map(function (o) { return '<button data-v="' + o[0] + '" class="' + (st.range === o[0] ? "on" : "") + '">' + esc(o[1]) + "</button>"; }).join("") + "</div>" }) +
-        '<div class="notice warn" style="margin-bottom:16px">' + icon("alert", 16) + "<span>" + esc(t("demo_data_notice")) + "</span></div>" +
+      var st = anState, d = store.doc, day = S.berlinDay();
+      var act = d.products.filter(function (p) { return p.status === "active"; });
+      var priced = act.filter(function (p) { return !p.priceOnRequest && p.price > 0; });
+      var avg = priced.length ? Math.round(priced.reduce(function (s, p) { return s + p.price; }, 0) / priced.length) : 0;
+      var disc = act.filter(function (p) { return S.effectivePrice(p, d.promotions, "both", day).discounted; }).length;
+      root.innerHTML = Z.pageHead({ icon: "analytics", eyebrow: t("nav_analytics"), title: t("nav_analytics"), sub: t("an_sub") }) +
+        '<div class="notice info" style="margin-bottom:16px">' + icon("info", 16) + "<span>" + esc(t("an_no_tracking")) + "</span></div>" +
         '<div class="kpis">' +
-        kpi("orders", t("orders_label"), U.num(orders.length), U.simTag(), false, "#/orders") +
-        kpi("euro", t("revenue_label"), moneyShort(revenue(orders)), U.simTag(), true, "#/orders") +
-        kpi("tag", t("avg_order"), valid.length ? U.money(Math.round(revenue(orders) / valid.length)) : "–", U.simTag(), false, "#/orders") +
-        kpi("activity", t("an_real_label"), U.num(S.readLog().length), U.realTag(), false, "#/activity") +
+        kpi("products", t("kpi_active"), U.num(act.length), "<span>" + esc(t("an_of_total", { n: d.products.length })) + "</span>", false, "#/products") +
+        kpi("euro", t("an_avg_price"), avg ? U.money(avg) : "–", "<span>" + esc(t("an_avg_price_sub", { n: priced.length })) + "</span>", true, "#/products") +
+        kpi("tag", t("an_discounted"), U.num(disc), "<span>" + esc(t("an_discounted_sub")) + "</span>", false, "#/promotions") +
+        kpi("activity", t("an_admin_actions"), U.num(S.readLog().length), "<span>" + esc(t("an_admin_sub")) + "</span>", false, "#/activity") +
         "</div>" +
         '<div class="cols-12" style="margin-top:16px">' +
-        card("span-8", "an_orders_day", "c_orders", true) + card("span-4", "an_platform", "c_platform", true) +
-        card("span-6", "an_popularity", "c_pop", true) + card("span-6", "an_categories", "c_cat", true) +
-        card("span-6", "an_promo", "c_promo", true) + card("span-6", "an_app_activity", "c_appact", true) +
-        card("span-6", "an_games", "c_games", true) + card("span-6", "an_zclub", "c_zclub", true) +
-        card("span-12", "an_admin_actions", "c_admin", false) +
+        card("span-6", "an_by_category", "c_cat") + card("span-6", "an_by_platform", "c_plat") +
+        card("span-6", "an_price_bands", "c_price") + card("span-6", "an_promo_states", "c_promo") +
+        card("span-12", "an_admin_actions", "c_admin") +
         "</div>";
-      U.$$("[data-aseg] button", root).forEach(function (b) { b.addEventListener("click", function () { var k = b.parentElement.dataset.aseg; st[k] = k === "range" ? +b.dataset.v : b.dataset.v; Z.views.analytics.render(root); }); });
       U.$$("[data-tt]", root).forEach(function (b) { b.addEventListener("click", function () { st.tables[b.dataset.tt] = !st.tables[b.dataset.tt]; Z.views.analytics.render(root); }); });
-
       var tb = function (k) { return !!st.tables[k]; };
-      /* orders per day */
-      var ow = perDay(days, orders.filter(function (o) { return o.platform === "website"; }), function () { return 1; });
-      var oa = perDay(days, orders.filter(function (o) { return o.platform === "app"; }), function () { return 1; });
-      var ser = [];
-      if (st.plat !== "app") ser.push({ name: t("website"), color: C.w, values: ow });
-      if (st.plat !== "website") ser.push({ name: t("app"), color: C.a, values: oa });
-      var el = U.$("#c_orders", root);
-      if (tb("c_orders")) el.innerHTML = U.dataTable([t("date")].concat(ser.map(function (s) { return s.name; })), days.map(function (dk, i) { return [longDay(dk)].concat(ser.map(function (s) { return s.values[i]; })); }));
-      else { U.barChart(el, { labels: days.map(shortDay), tipLabels: days.map(longDay), series: ser, height: 240 }); el.insertAdjacentHTML("afterbegin", '<div class="legend" style="margin-bottom:10px">' + ser.map(function (s) { return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + "</span>"; }).join("") + "</div>"); }
-
-      /* platform comparison */
-      var all = ordersIn(days, "all"), wv = revenue(all.filter(function (o) { return o.platform === "website"; })), av = revenue(all.filter(function (o) { return o.platform === "app"; }));
-      el = U.$("#c_platform", root);
-      var platItems = [{ label: t("website"), value: wv, color: C.w }, { label: t("app"), value: av, color: C.a }];
-      el.innerHTML = tb("c_platform") ? U.dataTable([t("platform"), t("revenue_label")], platItems.map(function (i) { return [i.label, U.money(i.value)]; })) : U.donut(platItems, { center: Math.round(av / Math.max(1, wv + av) * 100) + " %", centerSub: t("app"), fmt: function (v) { return moneyShort(v); }, label: t("an_platform") });
-
-      /* popularity */
-      var cnt = {};
-      valid.forEach(function (o) { o.items.forEach(function (it) { cnt[it.productId] = (cnt[it.productId] || 0) + it.qty; }); });
-      var top = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; }).slice(0, 8).map(function (id) { return { label: L.productName(id), value: cnt[id] }; });
-      el = U.$("#c_pop", root);
-      el.innerHTML = tb("c_pop") ? U.dataTable([t("nav_products"), t("ord_qty")], top.map(function (i) { return [i.label, i.value]; })) : U.hbars(top);
-
-      /* categories */
+      function put(id, headers, items, chart) {
+        var el = U.$("#" + id, root);
+        if (!items.length) { el.innerHTML = U.empty(t("no_results"), t("empty_text"), "", "chart"); return; }
+        el.innerHTML = tb(id) ? U.dataTable(headers, items.map(function (i) { return [i.label, i.value]; })) : chart(items);
+      }
+      /* products per category */
       var cc = {};
-      valid.forEach(function (o) { o.items.forEach(function (it) { var p = L.product(it.productId); var k = p ? p.categoryId : "x"; cc[k] = (cc[k] || 0) + it.qty * it.unitPrice; }); });
-      var cats = Object.keys(cc).sort(function (x, y) { return cc[y] - cc[x]; }).slice(0, 5);
-      var palette = [C.w, C.a, C.s3, C.s4, C.s5];
-      var catItems = cats.map(function (k, i) { return { label: L.catName(k), value: cc[k], color: palette[i] }; });
-      el = U.$("#c_cat", root);
-      el.innerHTML = tb("c_cat") ? U.dataTable([t("category"), t("revenue_label")], catItems.map(function (i) { return [i.label, U.money(i.value)]; })) : U.donut(catItems, { center: String(cats.length), centerSub: t("nav_categories"), fmt: function (v) { return moneyShort(v); } });
-
-      /* promotions: simulated uses derived deterministically from id */
-      var promos = d.promotions;
-      var pItems = promos.map(function (p) { var h = 0; for (var i = 0; i < p.id.length; i++) h = (h * 31 + p.id.charCodeAt(i)) % 997; return { label: U.tx(p.title) || p.id, value: p.status === "active" ? 12 + h % 80 : h % 9 }; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 6);
-      el = U.$("#c_promo", root);
-      el.innerHTML = pItems.length ? (tb("c_promo") ? U.dataTable([t("nav_promotions"), t("uses")], pItems.map(function (i) { return [i.label, i.value]; })) : U.hbars(pItems, { fmt: function (v) { return t("uses") + ": " + v; } })) : U.empty(t("no_results"), t("empty_text"), "", "promotions");
-
-      /* app activity: sessions from demo customers */
-      var appCus = d.customers.filter(function (c) { return c.platform === "app"; });
-      var buckets = [["1–10", 0, 10], ["11–25", 11, 25], ["26–40", 26, 40], ["41+", 41, 1e9]].map(function (b) { return { label: b[0] + " " + t("sessions"), value: appCus.filter(function (c) { return c.activity.sessions >= b[1] && c.activity.sessions <= b[2]; }).length, color: C.a }; });
-      el = U.$("#c_appact", root);
-      el.innerHTML = tb("c_appact") ? U.dataTable([t("sessions"), t("players")], buckets.map(function (b) { return [b.label, b.value]; })) : U.hbars(buckets);
-
-      /* games participation (simulated from demo profiles) */
-      var g = d.games.enabled || {}, tot = d.customers.reduce(function (s, c) { return s + c.activity.gamesPlayed; }, 0);
-      var gItems = [["wheel", .34], ["reaction", .27], ["quiz", .2], ["dailyChallenge", .12], ["missions", .07]].map(function (x, i) { return { label: t("act_" + x[0]) + (g[x[0]] === false ? " (" + t("disabled") + ")" : ""), value: Math.round(tot * x[1]), color: palette[i] }; });
-      el = U.$("#c_games", root);
-      el.innerHTML = tb("c_games") ? U.dataTable([t("nav_games"), t("players")], gItems.map(function (i) { return [i.label, i.value]; })) : U.donut(gItems, { center: U.num(tot), centerSub: t("games_played") });
-
-      /* z-club */
-      var lv = d.zclub.levels || [];
-      var zItems = lv.map(function (l) { return { label: l.name, value: d.customers.filter(function (c) { return c.zclub.levelId === l.id; }).length }; });
-      el = U.$("#c_zclub", root);
-      el.innerHTML = tb("c_zclub") ? U.dataTable([t("level"), t("members_per_level")], zItems.map(function (i) { return [i.label, i.value]; })) : U.hbars(zItems);
-
-      /* admin actions — REAL demo interactions from the log */
+      act.forEach(function (p) { var k = p.categoryId || "x"; cc[k] = (cc[k] || 0) + 1; });
+      put("c_cat", [t("category"), t("nav_products")], Object.keys(cc).sort(function (x, y) { return cc[y] - cc[x]; }).map(function (k) { return { label: L.catName(k), value: cc[k] }; }), function (it) { return U.hbars(it); });
+      /* visibility per platform */
+      var pv = { both: 0, website: 0, app: 0 };
+      act.forEach(function (p) { pv[p.visibility || "both"]++; });
+      var platItems = [{ label: t("both"), value: pv.both, color: C.w }, { label: t("only_website"), value: pv.website, color: C.s4 }, { label: t("only_app"), value: pv.app, color: C.a }].filter(function (i) { return i.value; });
+      put("c_plat", [t("platform"), t("nav_products")], platItems, function (it) { return U.donut(it, { center: String(act.length), centerSub: t("nav_products"), label: t("an_by_platform") }); });
+      /* price bands */
+      var bands = [[0, 100], [100, 200], [200, 300], [300, 500], [500, 1e9]];
+      var bItems = bands.map(function (b) { return { label: b[1] >= 1e9 ? "≥ " + U.money(b[0]) : U.money(b[0]) + " – " + U.money(b[1] - 1), value: priced.filter(function (p) { return p.price >= b[0] && p.price < b[1]; }).length }; });
+      put("c_price", [t("price"), t("nav_products")], bItems.some(function (i) { return i.value; }) ? bItems : [], function (it) { return U.hbars(it); });
+      /* promotions by state */
+      var ps = { running: 0, scheduled: 0, ended: 0, inactive: 0 };
+      d.promotions.forEach(function (p) { ps[promoState(p, day)]++; });
+      var psItems = [{ label: t("promo_running"), value: ps.running, color: C.w }, { label: t("promo_scheduled"), value: ps.scheduled, color: C.s4 }, { label: t("promo_ended"), value: ps.ended, color: C.n }, { label: t("inactive"), value: ps.inactive, color: C.s3 }].filter(function (i) { return i.value; });
+      put("c_promo", [t("status"), t("nav_promotions")], psItems, function (it) { return U.donut(it, { center: String(d.promotions.length), centerSub: t("nav_promotions"), label: t("an_promo_states") }); });
+      /* admin actions from the log */
       var lc = {};
       S.readLog().forEach(function (l) { lc[l.action] = (lc[l.action] || 0) + 1; });
       var aItems = Object.keys(lc).sort(function (x, y) { return lc[y] - lc[x]; }).slice(0, 10).map(function (k) { return { label: L.logLabel(k), value: lc[k] }; });
-      U.$("#c_admin", root).innerHTML = aItems.length ? U.hbars(aItems) : U.empty(t("notif_empty"), t("act_sub"), "", "activity");
+      put("c_admin", [t("what"), t("an_count")], aItems, function (it) { return U.hbars(it); });
     }
   };
-  function card(span, titleKey, id, sim) {
-    return '<div class="card ' + span + '"><div class="card-head"><h2 class="sec">' + esc(t(titleKey)) + '</h2><div class="row">' + (sim ? U.simTag() : U.realTag()) + (sim ? '<button class="btn btn-xs" data-tt="' + id + '" aria-pressed="' + !!anState.tables[id] + '">' + icon(anState.tables[id] ? "chart" : "table", 13) + esc(anState.tables[id] ? t("chart_view") : t("table_view")) + "</button>" : "") + '</div></div><div class="card-body"><div id="' + id + '"></div></div></div>';
+  function card(span, titleKey, id) {
+    return '<div class="card ' + span + '"><div class="card-head"><h2 class="sec">' + esc(t(titleKey)) + '</h2><div class="row"><button class="btn btn-xs" data-tt="' + id + '" aria-pressed="' + !!anState.tables[id] + '">' + icon(anState.tables[id] ? "chart" : "table", 13) + esc(anState.tables[id] ? t("chart_view") : t("table_view")) + '</button></div></div><div class="card-body"><div id="' + id + '"></div></div></div>';
   }
 
   /* ===================== ACTIVITY LOG ===================== */
@@ -197,7 +161,7 @@
     render: function (root) {
       var log = S.readLog();
       var actions = Object.keys(log.reduce(function (m, l) { m[l.action] = 1; return m; }, {}));
-      root.innerHTML = Z.pageHead({ icon: "activity", eyebrow: t("grp_system"), title: t("nav_activity"), sub: t("act_sub"), actions: U.realTag() }) + '<div id="actT"></div>';
+      root.innerHTML = Z.pageHead({ icon: "activity", eyebrow: t("grp_system"), title: t("nav_activity"), sub: t("act_sub") }) + '<div id="actT"></div>';
       Z.table(U.$("#actT", root), {
         state: actState,
         rows: function () { return S.readLog(); },
