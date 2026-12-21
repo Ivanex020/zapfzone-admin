@@ -29,19 +29,19 @@
     sv_bad_login: ["E-Mail oder Passwort falsch.", "Wrong e-mail or password.", "Неправильний e-mail або пароль.", "Неверный e-mail или пароль."],
     sv_unconfirmed: ["E-Mail noch nicht bestätigt.", "E-mail not confirmed yet.", "E-mail ще не підтверджено.", "E-mail ещё не подтверждён."],
     sv_neterr: ["Server nicht erreichbar.", "Server unreachable.", "Сервер недоступний.", "Сервер недоступен."],
-    sv_norole: ["Dieses Konto hat keine Admin- oder Kassenrechte. Rechte vergibt nur der Inhaber per SQL (admin_users).", "This account has no admin or till rights. Only the owner grants them via SQL (admin_users).", "Цей акаунт не має прав адміністратора чи каси. Права надає лише власник через SQL (admin_users).", "У этого аккаунта нет прав администратора или кассы. Права выдаёт только владелец через SQL (admin_users)."],
+    sv_norole: ["Dieses Konto hat noch keine Admin- oder Verkäuferrechte. Rechte vergibt der Inhaber im Bereich „Team“.", "This account has no admin or seller rights yet. The owner grants them under “Team”.", "Цей акаунт ще не має прав адміністратора чи продавця. Права надає власник у розділі «Команда».", "У этого аккаунта ещё нет прав администратора или продавца. Права выдаёт владелец в разделе «Команда»."],
     sv_role_admin: ["Admin", "Admin", "Адмін", "Админ"],
-    sv_role_staff: ["Kasse", "Till", "Каса", "Касса"],
+    sv_role_staff: ["Verkäufer", "Seller", "Продавець", "Продавец"],
     sv_signed: ["Angemeldet als {e}", "Signed in as {e}", "Увійшли як {e}", "Вход: {e}"],
     sv_tab_overview: ["Übersicht", "Overview", "Огляд", "Обзор"],
     sv_tab_kasse: ["Kasse", "Till", "Каса", "Касса"],
     sv_tab_customers: ["Kunden", "Customers", "Клієнти", "Клиенты"],
-    sv_tab_orders: ["Demo-Bestellungen", "Demo orders", "Демо-замовлення", "Демо-заказы"],
+    sv_tab_orders: ["App-Bestellungen", "App orders", "Замовлення з застосунку", "Заказы из приложения"],
     sv_tab_notif: ["Mitteilungen", "Notifications", "Повідомлення", "Уведомления"],
     sv_tab_coupons: ["Gutscheine", "Coupons", "Купони", "Купоны"],
     sv_tab_catalog: ["Katalog → Server", "Catalog → server", "Каталог → сервер", "Каталог → сервер"],
     sv_k_customers: ["Kunden mit Konto", "Customers with account", "Клієнтів з акаунтом", "Клиентов с аккаунтом"],
-    sv_k_orders: ["Demo-Bestellungen", "Demo orders", "Демо-замовлень", "Демо-заказов"],
+    sv_k_orders: ["App-Testbestellungen", "App test orders", "Тестових замовлень", "Тестовых заказов"],
     sv_k_points: ["Z-Points im Umlauf", "Z-Points outstanding", "Z-Points на рахунках", "Z-Points на счетах"],
     sv_k_products: ["Produkte auf dem Server", "Products on the server", "Товарів на сервері", "Товаров на сервере"],
     sv_load_err: ["Laden fehlgeschlagen: {m}", "Loading failed: {m}", "Не вдалося завантажити: {m}", "Не удалось загрузить: {m}"],
@@ -92,7 +92,7 @@
     sv_discount: ["Rabatt", "Discount", "Знижка", "Скидка"],
     sv_fee: ["Gebühr", "Fee", "Збір", "Сбор"],
     sv_items: ["Artikel", "Items", "Товари", "Товары"],
-    sv_orders_note: ["Alles hier sind Demo-Bestellungen aus der App: nichts wurde bezahlt, geliefert oder in die Kasse übernommen. Status ändern sieht der Kunde in der App.", "Everything here is a demo order from the app: nothing was paid, delivered or rung up. The customer sees status changes in the app.", "Усе тут — демо-замовлення із застосунку: нічого не оплачено, не доставлено й не пробито в касі. Зміну статусу клієнт бачить у застосунку.", "Всё здесь — демо-заказы из приложения: ничего не оплачено, не доставлено и не пробито в кассе. Смену статуса клиент видит в приложении."],
+    sv_orders_note: ["Alles hier sind Testbestellungen aus der App: nichts wurde bezahlt, geliefert oder in die Kasse übernommen. Status ändern sieht der Kunde in der App.", "Everything here is a test order from the app: nothing was paid, delivered or rung up. The customer sees status changes in the app.", "Усе тут — тестові замовлення із застосунку: нічого не оплачено, не доставлено й не пробито в касі. Зміну статусу клієнт бачить у застосунку.", "Всё здесь — тестовые заказы из приложения: ничего не оплачено, не доставлено и не пробито в кассе. Смену статуса клиент видит в приложении."],
     ost_demo_received: ["Eingegangen", "Received", "Отримано", "Получен"],
     ost_demo_preparing: ["In Vorbereitung", "Preparing", "Готується", "Готовится"],
     ost_demo_ready: ["Bereit", "Ready", "Готово", "Готов"],
@@ -129,10 +129,10 @@
     sv_active: ["Aktiv", "Active", "Активний", "Активен"],
     sv_is_test: ["Test", "Test", "Тест", "Тест"],
     sv_new_coupon: ["Neuer Gutschein", "New coupon", "Новий купон", "Новый купон"],
-    sv_coupon_help: ["Code: 3–20 Großbuchstaben oder Ziffern. Rabatt 1–50 %. In der App gilt er nur für Demo-Bestellungen.", "Code: 3–20 capital letters or digits. Discount 1–50 %. In the app it only applies to demo orders.", "Код: 3–20 великих літер або цифр. Знижка 1–50 %. У застосунку діє лише для демо-замовлень.", "Код: 3–20 заглавных букв или цифр. Скидка 1–50 %. В приложении действует только для демо-заказов."],
+    sv_coupon_help: ["Code: 3–20 Großbuchstaben oder Ziffern. Rabatt 1–50 %. In der App gilt er nur für Testbestellungen.", "Code: 3–20 capital letters or digits. Discount 1–50 %. In the app it only applies to test orders.", "Код: 3–20 великих літер або цифр. Знижка 1–50 %. У застосунку діє лише для тестових замовлень.", "Код: 3–20 заглавных букв или цифр. Скидка 1–50 %. В приложении действует только для тестовых заказов."],
     sv_saved: ["Gespeichert.", "Saved.", "Збережено.", "Сохранено."],
     sv_bad_code: ["Code ungültig.", "Invalid code.", "Неправильний код.", "Неверный код."],
-    sv_cat_p: ["Überträgt Kategorien und Produkte aus diesem Control Center in die Tabelle products. Die App nutzt sie für Preise der Demo-Bestellungen. Nichts wird gelöscht.", "Copies categories and products from this Control Center into the products table. The app uses it for demo order prices. Nothing is deleted.", "Переносить категорії й товари з цього Control Center у таблицю products. Застосунок бере звідти ціни для демо-замовлень. Нічого не видаляється.", "Переносит категории и товары из этого Control Center в таблицу products. Приложение берёт оттуда цены для демо-заказов. Ничего не удаляется."],
+    sv_cat_p: ["Überträgt Kategorien und Produkte aus diesem Control Center in die Tabelle products. Die App nutzt sie für Preise der Testbestellungen. Nichts wird gelöscht.", "Copies categories and products from this Control Center into the products table. The app uses it for demo order prices. Nothing is deleted.", "Переносить категорії й товари з цього Control Center у таблицю products. Застосунок бере звідти ціни для тестових замовлень. Нічого не видаляється.", "Переносит категории и товары из этого Control Center в таблицу products. Приложение берёт оттуда цены для тестовых заказов. Ничего не удаляется."],
     sv_cat_check: ["Vergleichen", "Compare", "Порівняти", "Сравнить"],
     sv_cat_new: ["Neu", "New", "Нові", "Новые"],
     sv_cat_changed: ["Geändert", "Changed", "Змінені", "Изменённые"],
@@ -220,8 +220,11 @@
     return SV.ready;
   }
   function loadRole() {
-    return Promise.all([SV.client.rpc("is_admin"), SV.client.rpc("is_staff")]).then(function (r) {
+    return Promise.all([SV.client.rpc("is_admin"), SV.client.rpc("is_staff"), SV.client.rpc("my_staff_info")]).then(function (r) {
+      if (r[0].error && r[1].error) throw r[0].error;
       SV.role = r[0].data === true ? "admin" : r[1].data === true ? "staff" : "none";
+      /* my_staff_info comes with migration 000006; without it the label stays empty */
+      SV.staff = (!r[2].error && r[2].data) || null;
     });
   }
   function errText(e) {
@@ -233,6 +236,7 @@
     return m;
   }
   function must(r) { if (r.error) throw r.error; return r; }
+  SV.init = init; SV.loadRole = loadRole; SV.errText = errText;
 
   /* ------------------------------------------------------------------ helpers */
   function eur(c) { return c == null ? "–" : (c / 100).toLocaleString(I.locale(), { style: "currency", currency: "EUR" }); }
@@ -290,7 +294,7 @@
   function whoHTML(root) {
     var w = U.$("#svWho", root); if (!w) return;
     w.innerHTML = '<div class="row wrap"><span class="badge ' + (SV.role === "admin" ? "b-purple" : SV.role === "staff" ? "b-info" : "b-neutral") + '">' + esc(SV.role === "admin" ? t("sv_role_admin") : SV.role === "staff" ? t("sv_role_staff") : "–") + '</span><span class="faint" style="font-size:12.5px">' + esc(t("sv_signed", { e: SV.user.email || "" })) + '</span><button class="btn btn-sm" id="svOut">' + icon("power", 15) + esc(t("sv_signout")) + "</button></div>";
-    U.$("#svOut", w).onclick = function () { SV.client.auth.signOut().then(function () { SV.user = null; SV.role = null; Z.render(); }); };
+    U.$("#svOut", w).onclick = function () { window.ZZAuth.signOut(); };
   }
 
   /* ---------- login */
@@ -455,7 +459,9 @@
   }
   function showAccount(box, m, after) {
     loading(box);
+    var tok = box._zzTok = (box._zzTok || 0) + 1;  /* a slower, older lookup must not overwrite a newer one */
     Promise.all([fetchAccount(m), loyalty()]).then(function (res) {
+      if (box._zzTok !== tok) return;
       var a = res[0], L = res[1];
       if (!a) { box.innerHTML = '<div class="notice warn">' + icon("alert", 16) + "<span>" + esc(t("sv_unknown_member")) + "</span></div>"; if (after) after(); return; }
       box.innerHTML = '<div class="card card-pad">' + accHead(a) + stampBox(a) +
@@ -608,7 +614,7 @@
         searchText: function (o) { return o.order_no + " " + ((o.contact && o.contact.name) || "") + " " + (o.order_items || []).map(function (i) { return i.name; }).join(" "); },
         searchPlaceholder: t("sv_order_no") + " …",
         columns: [
-          { key: "no", label: t("sv_order_no"), sortVal: function (o) { return o.order_no; }, render: function (o) { return '<b class="mono">' + esc(o.order_no) + '</b> <span class="badge b-demo">DEMO</span>'; } },
+          { key: "no", label: t("sv_order_no"), sortVal: function (o) { return o.order_no; }, render: function (o) { return '<b class="mono">' + esc(o.order_no) + '</b> <span class="badge b-demo">TEST</span>'; } },
           { key: "date", label: t("sv_date"), sortVal: function (o) { return o.created_at; }, render: function (o) { return esc(U.fmtDateTime(o.created_at)); } },
           { key: "cust", label: t("sv_customer"), sortVal: function (o) { return (o.contact && o.contact.name) || ""; }, render: function (o) { return esc((o.contact && o.contact.name) || "–") + ' <span class="faint">· ' + esc(t("ful_" + o.fulfillment)) + "</span>"; } },
           { key: "total", label: t("sv_total"), cls: "r num", sortVal: function (o) { return o.total_cents; }, render: function (o) { return esc(eur(o.total_cents)); } },
@@ -806,6 +812,6 @@
     el.addEventListener("change", function (e) { if (e.target.name === "is_test" || e.target.name === "deact") { plan = null; res.innerHTML = ""; } });
   }
 
-  SV.init = init;
+  SV.scanQR = scanQR; SV.memberFrom = memberFrom; SV.eur = eur; SV.level = level; SV.fullName = fullName; SV.must = must;
   SV._mapCatalog = mapCatalog;
 })();

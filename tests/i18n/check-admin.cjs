@@ -5,12 +5,32 @@
 const { chromium } = require('playwright');
 const URL_ADM = process.env.ADMIN_URL || 'http://127.0.0.1:8765/zapfzone-admin/';
 (async () => {
+  // Sign-in is real since 2026-12-21: local Supabase copy (see tests/server-e2e/README.md)
+  const AUTH = 'http://127.0.0.1:9999', REST = 'http://127.0.0.1:3000', HOST = 'https://zztest.supabase.co';
+  const post = (u, x) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(x || {}) }).then(r => r.json());
+  const key = (await post(AUTH + '/auth/v1/test/anon')).key, mail = 'i18n-' + Date.now().toString(36) + '@example.test';
+  await post(AUTH + '/auth/v1/signup', { email: mail, password: 'zapf26', data: { first_name: 'Ivan' } }); await post(AUTH + '/auth/v1/test/confirm', { email: mail });
+  { const { Client } = require('pg'); const db = new Client({ connectionString: 'postgres://postgres:pgpw@127.0.0.1:5432/zz_e2e' }); await db.connect(); await db.query("insert into admin_users(user_id, role) select id, 'admin' from auth.users where email=$1", [mail]); await db.end(); }
   const b = await chromium.launch(); const c = await b.newContext();
-  await c.route('**/zz-config.js', r => r.fulfill({ contentType: 'application/javascript', body: 'window.ZZ_CONFIG={};' }));
+  await c.route('**/zz-config.js', r => r.fulfill({ contentType: 'application/javascript', body: 'window.ZZ_CONFIG={supabaseUrl:"' + HOST + '",supabaseKey:"' + key + '"};' }));
   await c.route('**/data/live.json*', r => r.fulfill({ status: 404, body: '' }));
-  await c.addInitScript(() => { try { sessionStorage.setItem('zapfzone.shared.demo.v1.admin.session', '1'); } catch (e) {} });
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': '*' };
+  await c.route(HOST + '/**', async r => {
+    const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const u = new URL(q.url()); const target = u.pathname.startsWith('/rest/v1') ? REST + u.pathname.slice(8) + u.search : AUTH + u.pathname + u.search;
+    const h = Object.assign({}, q.headers()); delete h.host;
+    try { const resp = await r.fetch({ url: target, headers: h }); return r.fulfill({ response: resp, headers: Object.assign({}, resp.headers(), cors) }); } catch (e) { return r.abort(); }
+  });
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(URL_ADM + '#/dashboard'); await p.waitForSelector('.sb-link[data-route]', { timeout: 15000 });
+  await p.goto(URL_ADM + '#/dashboard'); await p.waitForSelector('#auMail', { timeout: 15000 });
+  for (const l of ['de', 'en', 'ua', 'ru']) { // sign-in screen in every language
+    await p.click('.gate-langs [data-l="' + l + '"]'); await p.waitForTimeout(100);
+    const f = await p.evaluate(() => { const D = ZZI18N.dict; return (document.body.innerText.match(/\b[a-z][a-z0-9]*_[a-z0-9_]+\b/g) || []).filter(k => k in D); });
+    if (f.length) errs.push('raw keys on sign-in (' + l + '): ' + f.join(','));
+  }
+  await p.click('.gate-langs [data-l="de"]');
+  await p.fill('#auMail', mail); await p.fill('#auPw', 'zapf26'); await p.click('#auGo');
+  await p.waitForSelector('.sb-link[data-route]', { timeout: 15000 });
   const r = await p.evaluate(() => {
     const D = ZZI18N.dict, L = ['de', 'en', 'ua', 'ru'], keys = Object.keys(D), out = { keys: keys.length, missing: {}, sameAsDe: {} };
     L.forEach((l, i) => { out.missing[l] = keys.filter(k => !Array.isArray(D[k]) || !String(D[k][i] == null ? '' : D[k][i]).trim()); out.sameAsDe[l] = i ? keys.filter(k => Array.isArray(D[k]) && D[k][i] === D[k][0]).length : 0; });

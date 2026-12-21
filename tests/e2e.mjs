@@ -16,6 +16,28 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, r
 /* App in device mode (no Supabase accounts) so the catalog checks run without a login */
 const deviceMode = c => c.route("**/zapfzone-app/zz-config.js", r => r.fulfill({ contentType: "application/javascript", body: 'window.ZZ_CONFIG={supabaseUrl:"",supabaseKey:""};' }));
 await deviceMode(ctx);
+/* Admin needs a real sign-in since 2026-12-21 (no demo gate): local Supabase copy
+   (PostgreSQL + PostgREST :3000 + mockauth :9999, see tests/server-e2e/README.md). */
+const AUTH = process.env.AUTH_URL || "http://127.0.0.1:9999", REST = process.env.REST_URL || "http://127.0.0.1:3000", SHOST = "https://zztest.supabase.co";
+const jpost = (u, b) => fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const ANON = (await jpost(AUTH + "/auth/v1/test/anon")).key;
+const ADMIN_MAIL = "e2e-admin-" + Date.now().toString(36) + "@example.test";
+await jpost(AUTH + "/auth/v1/signup", { email: ADMIN_MAIL, password: "zapf26", data: { first_name: "Ivan" } });
+await jpost(AUTH + "/auth/v1/test/confirm", { email: ADMIN_MAIL });
+{ const { Client } = require("pg"); const db = new Client({ connectionString: process.env.PG_URL || "postgres://postgres:pgpw@127.0.0.1:5432/zz_e2e" }); await db.connect();
+  await db.query("insert into admin_users(user_id, role) select id, 'admin' from auth.users where email=$1", [ADMIN_MAIL]); await db.end(); }
+async function adminBackend(c) {
+  await c.route("**/zapfzone-admin/zz-config.js", r => r.fulfill({ contentType: "application/javascript", body: 'window.ZZ_CONFIG={supabaseUrl:"' + SHOST + '",supabaseKey:"' + ANON + '"};' }));
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS", "access-control-expose-headers": "*" };
+  await c.route(SHOST + "/**", async r => {
+    const req = r.request(); if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+    const u = new URL(req.url()); const target = u.pathname.startsWith("/rest/v1") ? REST + u.pathname.slice(8) + u.search : AUTH + u.pathname + u.search;
+    const h = Object.assign({}, req.headers()); delete h.host;
+    try { const resp = await r.fetch({ url: target, headers: h }); return r.fulfill({ response: resp, headers: Object.assign({}, resp.headers(), cors) }); } catch (e) { return r.abort(); }
+  });
+}
+async function signIn(page) { await page.waitForSelector("#auMail", { timeout: 10000 }); await page.fill("#auMail", ADMIN_MAIL); await page.fill("#auPw", "zapf26"); await page.click("#auGo"); }
+await adminBackend(ctx);
 await ctx.route(/fonts\.(googleapis|gstatic)|cdn\.jsdelivr/, r => r.abort());
 const errs = [];
 function watch(p, tag) {
@@ -48,9 +70,9 @@ ok("Website: Marken-Seite ohne Spiele, Konten oder „Demo“-Hinweise", webShow
 /* ---------- 1. Admin: gate, seed, navigation ---------- */
 const adm = await ctx.newPage(); watch(adm, "admin");
 await adm.goto(B + "zapfzone-admin/");
-await adm.waitForSelector("#gateGo");
-ok("Admin-Zugang ohne Passwort, erklärt Entwurf und Veröffentlichen über GitHub", await adm.evaluate(() => !document.querySelector("input[type=password]") && /GitHub/.test(document.body.textContent) && !/DEMO/.test(document.body.textContent)));
-await adm.click("#gateGo"); await adm.waitForSelector("#view h1");
+await adm.waitForSelector("#auMail", { timeout: 10000 });
+ok("Admin öffnet sofort mit Anmelden / Registrieren, ohne Demo-Zugang", await adm.evaluate(() => !!document.querySelector("input[type=password]") && !!document.querySelector('.au-tabs [data-m="up"]') && !document.querySelector("#gateGo, .sidebar") && !/demo/i.test(document.body.textContent)));
+await signIn(adm); await adm.waitForSelector("#view h1");
 const seeded = await adm.evaluate(() => { const d = JSON.parse(localStorage.getItem("zapfzone.shared.demo.v1")); return { products: d.products.length, orders: d.orders.length, customers: d.customers.length, schema: d.schemaVersion }; });
 ok("Startdaten ohne Beispielprodukte, keine erfundenen Kunden oder Bestellungen", seeded.products === 0 && seeded.orders === 0 && seeded.customers === 0 && seeded.schema === 1, JSON.stringify(seeded));
 const noDemo = await adm.evaluate(async () => { const out = []; for (const r of ["dashboard", "analytics", "orders", "customers", "zclub", "games", "settings"]) { location.hash = "#/" + r; await new Promise(x => setTimeout(x, 250)); const m = document.querySelector(".main").innerText.match(/.{0,40}(Demo|DEMO|simuliert|Simuliert).{0,20}/); if (m) out.push(r + ": " + m[0]); } return out; });
@@ -219,7 +241,7 @@ if (/localhost|127\.0\.0\.1/.test(B)) {
   ok("Nach dem Hochladen: „Alles veröffentlicht“", /Alles veröffentlicht/.test(await adm.textContent("#pubStrip")), await adm.textContent("#pubStrip"));
   await adm.keyboard.press("Escape"); await wait(150);
   /* a new customer device: no draft at all */
-  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 800 }, reducedMotion: "reduce", locale: "de-DE" }); await deviceMode(ctx2);
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 800 }, reducedMotion: "reduce", locale: "de-DE" }); await deviceMode(ctx2); await adminBackend(ctx2);
   await ctx2.route(/fonts\.(googleapis|gstatic)|cdn\.jsdelivr/, r => r.abort());
   await ctx2.addInitScript(() => { try { sessionStorage.setItem("zapfzone-age-confirmed", "yes"); } catch (e) {} if (location.pathname.includes("zapfzone-app") && !localStorage.getItem("zapfzone-app-v1")) localStorage.setItem("zapfzone-app-v1", JSON.stringify({ onboarded: true, name: "Kunde", lang: "de" })); });
   const capp = await ctx2.newPage(); watch(capp, "customer-app");
@@ -230,7 +252,7 @@ if (/localhost|127\.0\.0\.1/.test(B)) {
   ok("Neues Kundengerät: Website lädt veröffentlichte Daten", await until(cweb, () => ZZShared.currentSource() === "live" && !!ZZShared.current(), null, 6000));
   /* the admin on a new device starts from the publication */
   const cadm = await ctx2.newPage(); watch(cadm, "admin-2");
-  await cadm.goto(B + "zapfzone-admin/"); await cadm.click("#gateGo"); await cadm.waitForSelector("#pubStrip [data-publish]");
+  await cadm.goto(B + "zapfzone-admin/"); await signIn(cadm); await cadm.waitForSelector("#pubStrip [data-publish]");
   ok("Admin auf neuem Gerät übernimmt die veröffentlichte Version als Entwurf", await until(cadm, () => ZZShared.load() && ZZShared.load().products.some(p => p.name.de === "Energy Kiosk Live") && /Alles veröffentlicht/.test(document.querySelector("#pubStrip").textContent), null, 6000));
   /* a stale draft never hides a newer publication */
   const stale = await capp.evaluate(() => { const d = ZZShared.readLive(); d.updatedAt = "2020-01-01T00:00:00.000Z"; d.products[0].name.de = "ALT"; localStorage.setItem(ZZShared.KEYS.doc, JSON.stringify(d)); return [ZZShared.currentSource(), ZZShared.current().products.some(p => p.name.de === "ALT")]; });
@@ -252,7 +274,7 @@ ok("Ungültige Daten: Website nutzt eigene Inhalte", await web.evaluate(() => !Z
 ok("Ungültige Daten: App nutzt eigene Inhalte", await app.evaluate(() => !ZZApp.connected() && PRODUCTS.length === ZZ_CATALOG.products.filter(p => p.category !== "tabak").length));
 await adm.reload(); await wait(500);
 ok("Ungültige Daten: Admin zeigt Wiederherstellung statt still zu überschreiben", await adm.evaluate(() => localStorage.getItem("zapfzone.shared.demo.v1") === "{kaputt" && /JSON|ungültig|invalid/i.test(document.body.textContent)));
-await adm.evaluate(() => { localStorage.removeItem("zapfzone.shared.demo.v1"); }); await adm.reload(); await adm.waitForSelector("#view h1, #gateGo");
+await adm.evaluate(() => { localStorage.removeItem("zapfzone.shared.demo.v1"); }); await adm.reload(); await adm.waitForSelector("#view h1, #auMail");
 
 /* ---------- Viewports: no horizontal overflow ---------- */
 const vps = [320, 390, 768, 1024, 1280, 1440]; const over = [];
