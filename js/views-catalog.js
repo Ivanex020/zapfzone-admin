@@ -18,11 +18,13 @@
   function eurToCents(v) { if (v === null || v === "" || v === undefined || isNaN(v)) return null; return Math.round(Number(v) * 100); }
   function centsToEur(c) { return c == null ? "" : (c / 100).toFixed(2); }
   function priceCell(p) {
+    if (p.price == null) return '<span class="faint">' + esc(t("price_tbd")) + "</span>";
     if (p.priceOnRequest && !p.price) return '<span class="faint">' + esc(t("price_on_request")) + "</span>";
     var pr = S.effectivePrice(p, store.list("promotions"), "app", S.berlinDay());
     return '<span class="price-cell nowrap"><b class="' + (pr.discounted ? "sale" : "") + '">' + esc(U.money(pr.price)) + "</b>" + (pr.discounted ? "<s>" + esc(U.money(pr.regular)) + "</s>" : "") + "</span>";
   }
   function stockBadge(p) {
+    if (p.stock == null) return '<span class="badge b-neutral">' + esc(t("stock_unlinked")) + "</span>";
     var th = store.doc.settings.lowStockThreshold || 5;
     if (p.availability === "preorder") return '<span class="badge b-info">' + esc(t("avail_preorder")) + "</span>";
     if (p.stock <= 0 || p.availability === "out_of_stock") return '<span class="badge b-bad"><span class="dot"></span>' + esc(t("avail_out_of_stock")) + "</span>";
@@ -37,7 +39,8 @@
     render: function (root, params) {
       var cats = store.list("categories"), brands = store.list("brands");
       root.innerHTML = Z.pageHead({ icon: "products", eyebrow: t("grp_catalog"), title: t("nav_products"), sub: t("prod_sub"),
-        actions: '<a class="btn btn-primary" href="#/products/new">' + icon("plus", 16) + esc(t("prod_new")) + "</a>" }) + '<div id="bulk"></div><div id="pt"></div>';
+        actions: '<button class="btn" id="catImport">' + icon("download", 16) + esc(t("cat_import")) + '</button><a class="btn btn-primary" href="#/products/new">' + icon("plus", 16) + esc(t("prod_new")) + "</a>" }) + '<div id="bulk"></div><div id="pt"></div>';
+      U.$("#catImport", root).onclick = function () { Z.importCatalog(function () { tbl.redraw(); }); };
       var tbl = Z.table(U.$("#pt", root), {
         state: listState,
         rows: function () { return store.list("products"); },
@@ -164,15 +167,26 @@
       '<div class="fsec"><h4><span class="n">3</span>' + esc(t("sec_media")) + "</h4>" + Z.imagePicker("image", p.image) +
       '<div class="field"><label>' + esc(t("f_gallery")) + ' <span class="opt">' + esc(t("optional")) + '</span></label><div class="gallery" id="gal"></div><input type="file" id="galIn" accept="image/png,image/jpeg,image/webp" hidden multiple></div></div>' +
       '<div class="fsec"><h4><span class="n">4</span>' + esc(t("sec_pricing")) + "</h4>" +
-      '<div class="grid-3">' + U.field({ name: "price", label: t("f_price"), type: "number", step: "0.01", min: 0, value: centsToEur(p.price), affix: "€", required: true, error: t("err_invalid") }) +
+      '<div class="grid-3">' + U.field({ name: "price", label: t("f_price"), type: "number", step: "0.01", min: 0, value: centsToEur(p.price), affix: "€", optional: true, help: t("price_tbd_hint"), error: t("err_invalid") }) +
       U.field({ name: "salePrice", label: t("f_sale"), type: "number", step: "0.01", min: 0, value: centsToEur(p.salePrice), affix: "€", optional: true, error: t("sale_lower") }) +
       '<div class="field"><label>' + esc(t("f_base")) + '</label><div class="input" id="baseOut" style="display:flex;align-items:center;color:var(--text-2)">–</div><div class="help">' + esc(t("f_base_hint")) + "</div></div></div></div>" +
       '<div class="fsec"><h4><span class="n">5</span>' + esc(t("sec_inventory")) + "</h4>" +
       '<div class="grid-2">' + U.field({ name: "availability", label: t("f_availability"), type: "select", value: p.availability, options: [["in_stock", t("avail_in_stock")], ["low_stock", t("avail_low_stock")], ["out_of_stock", t("avail_out_of_stock")], ["preorder", t("avail_preorder")]] }) +
-      U.field({ name: "stock", label: t("f_stock"), type: "number", min: 0, step: "1", value: p.stock, error: t("err_invalid") }) + "</div>" +
+      U.field({ name: "stock", label: t("f_stock"), type: "number", min: 0, step: "1", value: p.stock == null ? "" : p.stock, optional: true, help: t("stock_unlinked_hint"), error: t("err_invalid") }) + "</div>" +
       '<div class="row wrap" style="gap:18px">' + U.sw("featured", t("f_featured"), p.featured) + U.sw("isNew", t("f_new"), p.isNew) + U.sw("specialOffer", t("f_special"), p.specialOffer) + U.sw("alcohol", t("f_alcohol"), p.alcohol) + "</div>" +
       U.field({ name: "tags", label: t("tags"), value: (p.tags || []).join(", "), help: t("tags_hint"), optional: true }) + "</div>" +
-      '<div class="fsec"><h4><span class="n">6</span>' + esc(t("sec_appearance")) + "</h4>" +
+      '<div class="fsec"><h4><span class="n">6</span>' + esc(t("sec_product_data")) + "</h4>" +
+      '<div class="grid-3">' + U.field({ name: "ean", label: t("f_ean"), value: p.ean || "", maxlength: 14, optional: true, help: t("f_ean_hint") }) +
+      U.field({ name: "flavour", label: t("f_flavour"), value: p.flavour || "", maxlength: 60, optional: true }) +
+      U.field({ name: "subcategory", label: t("f_subcategory"), value: p.subcategory || "", maxlength: 40, optional: true }) + "</div>" +
+      '<div class="grid-3">' + U.field({ name: "packaging", label: t("f_packaging"), type: "select", value: p.packaging || "", options: [["", "–"], ["can", t("kind_can")], ["bottle", t("kind_bottle")], ["carton", t("kind_carton")], ["bag", t("kind_bag")], ["bar", t("kind_bar")], ["tube", t("kind_tube")], ["tub", t("kind_cup")], ["stick", t("kind_stick")], ["cone", t("kind_cone")], ["pack", t("kind_pack")], ["roll", t("kind_roll")], ["box", t("kind_box")]] }) +
+      U.field({ name: "countryOfOrigin", label: t("f_origin"), value: p.countryOfOrigin || "", maxlength: 2, placeholder: "DE", optional: true }) +
+      U.field({ name: "ageRestriction", label: t("f_age"), type: "select", value: String(p.ageRestriction || 0), options: [["0", t("age_none")], ["16", "16+"], ["18", "18+"]] }) + "</div>" +
+      '<div class="grid-3">' + U.field({ name: "deposit", label: t("f_deposit"), type: "number", step: "0.01", min: 0, value: centsToEur(p.deposit), affix: "€", optional: true, help: t("tbd_hint") }) +
+      U.field({ name: "purchasePrice", label: t("f_purchase"), type: "number", step: "0.01", min: 0, value: centsToEur(p.purchasePrice), affix: "€", optional: true, help: t("f_purchase_hint") }) +
+      U.field({ name: "tier", label: t("f_tier"), type: "select", value: p.tier || "future", options: [["core", t("tier_core")], ["recommended", t("tier_rec")], ["future", t("tier_future")]] }) + "</div>" +
+      '<div class="grid-2">' + U.field({ name: "imageSource", label: t("f_img_source"), value: p.imageSource || "", maxlength: 300, optional: true }) + U.field({ name: "imageLicense", label: t("f_img_license"), value: p.imageLicense || "", maxlength: 300, optional: true }) + "</div></div>" +
+      '<div class="fsec"><h4><span class="n">7</span>' + esc(t("sec_appearance")) + "</h4>" +
       '<div class="grid-3">' + U.field({ name: "appearance.kind", label: t("f_kind"), type: "select", value: (p.appearance || {}).kind || "", options: [["", "–"], ["can", t("kind_can")], ["bottle", t("kind_bottle")], ["bag", t("kind_bag")], ["bar", t("kind_bar")], ["cup", t("kind_cup")], ["stick", t("kind_stick")], ["box", t("kind_box")]] }) +
       '<div class="field"><label>' + esc(t("color")) + '</label><input class="input" type="color" name="appearance.color" value="' + esc((p.appearance || {}).color || "#7c3aed") + '"></div>' +
       U.field({ name: "appearance.icon", label: t("f_icon"), value: (p.appearance || {}).icon || "", maxlength: 4, optional: true }) + "</div>" +
@@ -218,7 +232,11 @@
       out.categoryId = f.categoryId || null; out.brandId = f.brandId || null;
       out.image = String(f.image || "").trim() || null; out.gallery = gallery.slice();
       out.price = eurToCents(f.price); out.salePrice = eurToCents(f.salePrice);
-      out.availability = f.availability; out.stock = f.stock == null ? 0 : Math.max(0, Math.floor(f.stock));
+      out.availability = f.availability; out.stock = (f.stock == null || f.stock === "" || isNaN(f.stock)) ? null : Math.max(0, Math.floor(f.stock));
+      out.ean = String(f.ean || "").replace(/\s+/g, "") || null; out.flavour = String(f.flavour || "").trim() || null; out.subcategory = String(f.subcategory || "").trim() || null;
+      out.packaging = f.packaging || null; out.countryOfOrigin = String(f.countryOfOrigin || "").trim().toUpperCase() || null; out.ageRestriction = +f.ageRestriction || 0;
+      out.deposit = eurToCents(f.deposit); out.purchasePrice = eurToCents(f.purchasePrice); out.tier = f.tier || "future";
+      out.imageSource = String(f.imageSource || "").trim() || null; out.imageLicense = String(f.imageLicense || "").trim() || null;
       out.featured = !!f.featured; out.isNew = !!f.isNew; out.specialOffer = !!f.specialOffer; out.alcohol = !!f.alcohol;
       out.tags = String(f.tags || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
       out.visibility = f.visibility; out.status = f.status; out.publication = f.publication;
@@ -232,7 +250,7 @@
     }
     function drawPreview() {
       var cur = collect();
-      if (cur.price == null) cur.price = 0;
+      if (cur.stock == null) cur.stock = 99;
       var bp = cur.basePrice;
       U.$("#baseOut", dr.el).textContent = bp ? U.money(bp.amount) + " / " + bp.per : "–";
       U.$("#pvW", dr.el).innerHTML = Z.sim.frame(t("pv_sim_website"), "website", Z.sim.productCard(cur, "website"));
@@ -243,10 +261,12 @@
       var out = collect(), bad = false;
       U.$$(".field.err", dr.el).forEach(function (x) { x.classList.remove("err"); });
       if (!out.name.de) { U.setErr(dr.el, "name", true); bad = true; U.$('[data-lt="de"]', dr.el).click(); }
-      if (out.price == null || out.price < 0) { U.setErr(dr.el, "price", true); bad = true; }
-      if (out.salePrice != null && out.salePrice >= out.price) { U.setErr(dr.el, "salePrice", true); bad = true; }
+      if (out.price != null && out.price < 0) { U.setErr(dr.el, "price", true); bad = true; }
+      if (out.ean && !/^\d{8}(\d{4,6})?$/.test(out.ean)) { U.setErr(dr.el, "ean", true); bad = true; }
+      if (out.salePrice != null && (out.price == null || out.salePrice >= out.price)) { U.setErr(dr.el, "salePrice", true); bad = true; }
       if (bad) { U.toast(t("err_fix_form"), "bad"); var fe = U.$(".field.err", dr.el); if (fe) fe.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-      if (out.stock <= 0 && out.availability === "in_stock") out.availability = "out_of_stock";
+      if (out.stock != null && out.stock <= 0 && out.availability === "in_stock") out.availability = "out_of_stock";
+      if (out.ageRestriction > 0) out.alcohol = true;
       Z.stamp(out, isNew);
       var ok = store.commit(function (d) {
         if (isNew) d.products.unshift(out);
@@ -388,4 +408,56 @@
       }, "brand.saved", { id: b.id, name: b.name })) { U.toast(t("saved")); dr.dirty = false; dr.close(); tbl.redraw(); }
     }
   }
+
+  /* ===================== ZAPFZONE RANGE IMPORT =====================
+   * Reads the range the app ships (zapfzone-app/catalog/zz-catalog.js, same origin) and adds
+   * missing categories, brands and products. Existing records are never overwritten.
+   * Prices, EAN, stock and deposit stay null: they are entered here when real data exists. */
+  var APP_BASE = "../zapfzone-app/";
+  function loadRange() {
+    return fetch(APP_BASE + "catalog/zz-catalog.js", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.text(); })
+      .then(function (txt) { var i = txt.indexOf("window.ZZ_CATALOG="); if (i < 0) throw new Error("format"); var j = txt.lastIndexOf(";"); return JSON.parse(txt.slice(i + 18, j > i ? j : undefined)); });
+  }
+  function slug(s) { return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "x"; }
+  Z.importCatalog = function (after) {
+    loadRange().then(function (range) {
+      var have = {}; store.list("products").forEach(function (p) { have[p.id] = 1; if (p.legacyIds && p.legacyIds.app) have[p.legacyIds.app] = 1; });
+      var todo = (range.products || []).filter(function (r) { return !have[r.product_id] && !have["prd_" + r.product_id]; });
+      if (!todo.length) { U.toast(t("cat_import_none")); return; }
+      U.confirm({ title: t("cat_import"), text: t("cat_import_q", { n: todo.length }), ok: t("cat_import"), tone: "info" }).then(function (y) {
+        if (!y) return;
+        var now = new Date().toISOString();
+        var ok = store.commit(function (d) {
+          var catByKey = {}; d.categories.forEach(function (c) { catByKey[c.key || (c.legacyKeys && c.legacyKeys.app) || c.id] = c; if (c.legacyKeys && c.legacyKeys.app) catByKey[c.legacyKeys.app] = c; });
+          (range.categories || []).forEach(function (c) {
+            var ex = catByKey[c.key];
+            if (ex) { if (!ex.name || !ex.name.de || ex.updatedBy === "seed") { ex.name = c.name; ex.description = c.description || ex.description; } return; }
+            var nc = { id: "cat_" + c.key, key: c.key, legacyKeys: { app: c.key }, name: c.name, description: c.description || {}, image: null, visibility: c.key === "tabak" ? "app" : "both", status: "active", sort: c.sort, createdAt: now, updatedAt: now, updatedBy: "catalog-import" };
+            d.categories.push(nc); catByKey[c.key] = nc;
+          });
+          var brandByName = {}; d.brands.forEach(function (b) { brandByName[String(b.name).toLowerCase()] = b; });
+          todo.forEach(function (r) {
+            var bn = String(r.brand || "").toLowerCase(), b = brandByName[bn];
+            if (!b && r.brand) { b = { id: "brd_" + slug(r.brand), name: r.brand, description: {}, logo: null, status: "active", visibility: "both", sort: d.brands.length + 1, createdAt: now, updatedAt: now, updatedBy: "catalog-import" }; d.brands.push(b); brandByName[bn] = b; }
+            var cat = catByKey[r.category];
+            var src = r.image_source ? [r.image_source.provider, r.image_source.barcode, r.image_source.url].filter(Boolean).join(" · ") : null;
+            d.products.push({
+              id: "prd_" + r.product_id, sku: r.sku, legacyIds: { app: r.product_id }, catalogId: r.product_id,
+              name: { de: r.name }, shortDescription: {}, description: r.description || {},
+              brandId: b ? b.id : null, categoryId: cat ? cat.id : null, subcategory: r.subcategory || null, flavour: r.flavour || null,
+              unit: r.volume || r.weight || r.unit_label || "", packaging: r.packaging_type || null, countryOfOrigin: r.country_of_origin || null,
+              image: r.image ? APP_BASE + r.image : null, gallery: [], imageSource: src, imageLicense: r.image_license || null,
+              price: r.price, salePrice: null, basePrice: null, purchasePrice: null, deposit: r.deposit, ean: r.ean || null,
+              availability: "in_stock", stock: r.stock, featured: !!r.is_featured, isNew: false, specialOffer: false, tags: [],
+              alcohol: (r.age_restriction || 0) > 0, ageRestriction: r.age_restriction || 0, tier: r.tier || "core",
+              publication: "published", status: r.is_active === false ? "inactive" : "active", visibility: "app",
+              appearance: { kind: r.packaging_type || null, color: "#A855F7", icon: null }, attributes: r.country_of_origin ? { country: r.country_of_origin } : {},
+              popularity: r.is_featured ? 10 : 5, sort: r.sort || 0, createdAt: now, updatedAt: now, updatedBy: "catalog-import"
+            });
+          });
+        }, "catalog.imported", { n: todo.length });
+        if (ok) { U.toast(t("cat_import_done", { n: todo.length })); after && after(); }
+      });
+    }).catch(function () { U.toast(t("cat_import_fail"), "bad"); });
+  };
 })();
