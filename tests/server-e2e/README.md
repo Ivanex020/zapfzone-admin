@@ -10,5 +10,5 @@ Nothing here talks to the real Supabase project.
 postgrest pg.conf &                            # see ../zapfzone-app/tests/backend-e2e/README.md
 JWT_SECRET=... node ../zapfzone-app/tests/backend-e2e/mockauth.cjs &
 python3 -m http.server 8765                    # from the folder with zapfzone-admin/ and zapfzone-app/
-node tests/server-e2e/server-e2e.cjs           # 45 checks
+node tests/server-e2e/server-e2e.cjs           # 58 checks
 ```

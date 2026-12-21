@@ -147,7 +147,32 @@
     sv_cat_images: ["Bilder werden nicht übertragen (nur https-Adressen wären erlaubt).", "Images are not transferred (only https addresses would be allowed).", "Зображення не переносяться (дозволені лише адреси https).", "Изображения не переносятся (разрешены только адреса https)."],
     sv_admin_only: ["Nur für Admins.", "Admins only.", "Лише для адмінів.", "Только для админов."],
     sv_open: ["Öffnen", "Open", "Відкрити", "Открыть"],
-    sv_close: ["Schließen", "Close", "Закрити", "Закрыть"]
+    sv_close: ["Schließen", "Close", "Закрити", "Закрыть"],
+    sv_receipt_req: ["Beleg-Nr. (Pflicht)", "Receipt no. (required)", "Номер чека (обов'язково)", "Номер чека (обязательно)"],
+    sv_receipt_help: ["Nummer vom Kassenbon. Jeder Beleg kann nur einmal gebucht werden.", "Number from the till receipt. Each receipt can be booked only once.", "Номер з касового чека. Кожен чек можна провести лише один раз.", "Номер с кассового чека. Каждый чек можно провести только один раз."],
+    sv_receipt_bad: ["Beleg-Nr. fehlt oder enthält ungültige Zeichen (A–Z, 0–9, / . _ -).", "Receipt no. missing or has invalid characters (A–Z, 0–9, / . _ -).", "Номер чека відсутній або має недопустимі символи (A–Z, 0–9, / . _ -).", "Номер чека отсутствует или содержит недопустимые символы (A–Z, 0–9, / . _ -)."],
+    sv_rate_server: ["Regel: {r} Z-Points pro 1 € (vom Server)", "Rule: {r} Z-Points per €1 (from the server)", "Правило: {r} Z-Points за 1 € (із сервера)", "Правило: {r} Z-Points за 1 € (с сервера)"],
+    sv_stamp_add: ["Stempel für die Stammkarte vergeben", "Add a stamp to the loyalty card", "Додати штамп на картку постійного клієнта", "Добавить штамп на карту постоянного клиента"],
+    sv_dup: ["Beleg {r} wurde schon am {d} gebucht ({n} Z-Points). Keine zweite Buchung.", "Receipt {r} was already booked on {d} ({n} Z-Points). No second booking.", "Чек {r} уже проведено {d} ({n} Z-Points). Повторного нарахування немає.", "Чек {r} уже проведён {d} ({n} Z-Points). Повторного начисления нет."],
+    sv_dup_other: ["Achtung: Dieser Beleg gehört zu einem anderen Mitglied.", "Note: this receipt belongs to another member.", "Увага: цей чек належить іншому учаснику.", "Внимание: этот чек принадлежит другому участнику."],
+    sv_legacy: ["Server-Update fehlt (SQL 20261221000005). Buchung läuft über die alte Funktion, Doppelbuchungen prüft nur diese Seite.", "Server update missing (SQL 20261221000005). Booking uses the old function, only this page checks for double bookings.", "Немає оновлення сервера (SQL 20261221000005). Нарахування йде старою функцією, повтори перевіряє лише ця сторінка.", "Нет обновления сервера (SQL 20261221000005). Начисление идёт старой функцией, повторы проверяет только эта страница."],
+    sv_stamps: ["Stammkarte", "Loyalty card", "Картка постійного клієнта", "Карта постоянного клиента"],
+    sv_stamps_v: ["{n} von {c} Stempeln", "{n} of {c} stamps", "{n} з {c} штампів", "{n} из {c} штампов"],
+    sv_stamps_full: ["{k} volle Karte(n) einlösbar", "{k} full card(s) to redeem", "{k} повних карток до видачі", "{k} полных карт к выдаче"],
+    sv_redeem: ["Volle Karte einlösen", "Redeem full card", "Видати за повну картку", "Выдать за полную карту"],
+    sv_redeemed: ["Karte Nr. {n} eingelöst.", "Card no. {n} redeemed.", "Картку № {n} видано.", "Карта № {n} выдана."],
+    sv_redeem_q: ["Prämie für eine volle Stammkarte jetzt ausgeben?", "Hand out the reward for one full card now?", "Видати нагороду за одну повну картку зараз?", "Выдать награду за одну полную карту сейчас?"],
+    sv_scan: ["QR mit Kamera scannen", "Scan QR with camera", "Сканувати QR камерою", "Сканировать QR камерой"],
+    sv_scan_t: ["Mitglieds-QR scannen", "Scan member QR", "Сканування QR учасника", "Сканирование QR участника"],
+    sv_scan_hint: ["QR-Code in den Rahmen halten.", "Hold the QR code inside the frame.", "Тримайте QR-код у рамці.", "Держите QR-код в рамке."],
+    sv_scan_err: ["Kamera nicht verfügbar: {m}", "Camera not available: {m}", "Камера недоступна: {m}", "Камера недоступна: {m}"],
+    sv_scan_bad: ["Kein ZAPFZONE-Mitglieds-QR.", "Not a ZAPFZONE member QR.", "Це не QR учасника ZAPFZONE.", "Это не QR участника ZAPFZONE."],
+    sv_staff_noadj: ["Korrekturen macht nur ein Admin. Käufe bucht die Kasse mit Beleg-Nr.", "Only an admin makes corrections. Purchases are booked at the till with a receipt no.", "Коригування робить лише адмін. Покупки проводить каса з номером чека.", "Корректировки делает только админ. Покупки проводит касса с номером чека."],
+    sv_err_receipt: ["Beleg-Nr. fehlt.", "Receipt no. missing.", "Немає номера чека.", "Нет номера чека."],
+    sv_err_amount: ["Betrag ungültig (0,10 € bis 1.000 €).", "Invalid amount (€0.10 to €1,000).", "Неправильна сума (0,10 € – 1000 €).", "Неверная сумма (0,10 € – 1000 €)."],
+    sv_err_small: ["Betrag zu klein für 1 Z-Point.", "Amount too small for 1 Z-Point.", "Сума замала для 1 Z-Point.", "Сумма слишком мала для 1 Z-Point."],
+    sv_err_noright: ["Keine Berechtigung (Server).", "Not allowed (server).", "Немає прав (сервер).", "Нет прав (сервер)."],
+    sv_err_nocard: ["Keine volle Karte zum Einlösen.", "No full card to redeem.", "Немає повної картки.", "Нет полной карты."]
   };
   Object.keys(D).forEach(function (k) { I.dict[k] = D[k]; });
   var t = I.t;
@@ -183,7 +208,7 @@
         auth: { storageKey: "zapfzone-admin-auth", persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
       });
       SV.client.auth.onAuthStateChange(function (ev, session) {
-        if (ev === "SIGNED_OUT") { SV.user = null; SV.role = null; }
+        if (ev === "SIGNED_OUT") { SV.user = null; SV.role = null; LOY = null; }
         else if (session) SV.user = session.user;
       });
       return SV.client.auth.getSession();
@@ -305,19 +330,93 @@
     }).catch(function (e) { errBox(el, e); });
   }
 
-  /* ---------- Kasse */
+  /* ---------- Kasse
+   * Booking a purchase (SQL 20261221000005):
+   *   staff_book_purchase(member, amount in cents, receipt no., stamp?)
+   *   - rate comes from loyalty_settings on the server (10 Z-Points per €),
+   *   - a receipt number can be booked only once (duplicate → no booking),
+   *   - optional Stammkarte stamp in the same transaction.
+   * Without that migration the page falls back to admin_adjust_points and
+   * checks the receipt number itself (weaker, shown as a warning). */
+  var LOY = null; /* {v2:bool, rate:int, card:int} */
+  function loyalty() {
+    if (LOY) return Promise.resolve(LOY);
+    return SV.client.from("loyalty_settings").select("points_per_euro,stamps_per_card").maybeSingle().then(function (r) {
+      if (r.error) { LOY = { v2: false, rate: rate(), card: 10 }; return LOY; }
+      LOY = { v2: true, rate: (r.data && r.data.points_per_euro) || 10, card: (r.data && r.data.stamps_per_card) || 10 };
+      return LOY;
+    });
+  }
+  function missingFn(e) { var c = e && (e.code || ""), m = String((e && e.message) || ""); return c === "PGRST202" || c === "42883" || /could not find the function/i.test(m); }
+  function srvErr(e) {
+    var m = String((e && e.message) || e || "");
+    if (/receipt number required/i.test(m)) return t("sv_err_receipt");
+    if (/invalid amount/i.test(m)) return t("sv_err_amount");
+    if (/amount too small/i.test(m)) return t("sv_err_small");
+    if (/not allowed/i.test(m) || (e && e.code === "42501")) return t("sv_err_noright");
+    if (/unknown member/i.test(m)) return t("sv_unknown_member");
+    if (/no full card/i.test(m)) return t("sv_err_nocard");
+    return errText(e);
+  }
+  function normRef(s) { return String(s || "").trim().toUpperCase(); }
+  var REF_RE = /^[A-Z0-9][A-Z0-9 \/._-]{0,63}$/;
+
+  /* camera scan: BarcodeDetector where the browser has it, else jsQR (vendor, Apache-2.0) */
+  var jsqrP = null;
+  function loadJsQR() {
+    if (window.jsQR) return Promise.resolve(window.jsQR);
+    if (!jsqrP) jsqrP = new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "vendor/jsqr-1.4.0.min.js"; s.onload = function () { window.jsQR ? ok(window.jsQR) : no(new Error("jsQR")); }; s.onerror = function () { jsqrP = null; no(new Error("jsQR")); }; document.head.appendChild(s); });
+    return jsqrP;
+  }
+  function scanQR(onCode) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { U.toast(t("sv_scan_err", { m: "getUserMedia" }), "bad"); return; }
+    var ov = document.createElement("div");
+    ov.className = "sv-scan"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", t("sv_scan_t"));
+    ov.innerHTML = '<div class="sv-scan-box"><div class="row between"><b>' + esc(t("sv_scan_t")) + '</b><button class="btn btn-sm" type="button" data-x>' + esc(t("sv_close")) + '</button></div><div class="sv-scan-v"><video playsinline muted></video><i></i></div><p class="muted" data-m style="margin:0">' + esc(t("sv_scan_hint")) + "</p></div>";
+    document.body.appendChild(ov);
+    var video = ov.querySelector("video"), msg = ov.querySelector("[data-m]"), stream = null, stop = false, cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true }), det = null, lastBad = 0;
+    function close() { stop = true; if (stream) stream.getTracks().forEach(function (tr) { tr.stop(); }); ov.remove(); document.removeEventListener("keydown", onKey); }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    ov.querySelector("[data-x]").onclick = close;
+    function found(txt) {
+      var m = memberFrom(txt);
+      if (m) { close(); onCode(m); return true; }
+      if (Date.now() - lastBad > 1500) { lastBad = Date.now(); msg.textContent = t("sv_scan_bad"); }
+      return false;
+    }
+    function tick() {
+      if (stop) return;
+      if (video.readyState < 2) { requestAnimationFrame(tick); return; }
+      if (det) {
+        det.detect(video).then(function (codes) { if (!(codes[0] && found(codes[0].rawValue))) setTimeout(tick, 120); }).catch(function () { setTimeout(tick, 250); });
+      } else {
+        var w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 640 / Math.max(w, h)); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+        cx.drawImage(video, 0, 0, cv.width, cv.height);
+        var img = cx.getImageData(0, 0, cv.width, cv.height), c = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
+        if (!(c && found(c.data))) setTimeout(tick, 120);
+      }
+    }
+    var detP = ("BarcodeDetector" in window) ? window.BarcodeDetector.getSupportedFormats().then(function (f) { if (f.indexOf("qr_code") >= 0) det = new window.BarcodeDetector({ formats: ["qr_code"] }); else return loadJsQR(); }).catch(loadJsQR) : loadJsQR();
+    Promise.all([detP, navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false })]).then(function (r) {
+      stream = r[1]; if (stop) { close(); return; }
+      video.srcObject = stream; return video.play().then(tick);
+    }).catch(function (e) { msg.textContent = t("sv_scan_err", { m: (e && (e.name || e.message)) || "?" }); });
+  }
+
   function kasse(el) {
     el.innerHTML = '<div class="grid-2 sv-kasse"><div class="card card-pad"><form id="kFind" class="stack" novalidate><p class="muted" style="margin:0">' + esc(t("sv_kasse_p")) + "</p>" +
       U.field({ name: "member", label: t("sv_member"), id: "kMember", placeholder: t("sv_member_ph") }) +
-      '<button class="btn btn-primary" type="submit">' + icon("search", 16) + esc(t("sv_find")) + '</button></form></div><div id="kAcc"></div></div>';
+      '<div class="row wrap"><button class="btn btn-primary" type="submit">' + icon("search", 16) + esc(t("sv_find")) + '</button><button class="btn" type="button" id="kScan">' + icon("qr", 16) + esc(t("sv_scan")) + '</button></div></form></div><div id="kAcc"></div></div>';
     var inp = U.$("#kMember", el); inp.setAttribute("autocomplete", "off"); setTimeout(function () { inp.focus(); }, 30);
-    U.$("#kFind", el).addEventListener("submit", function (e) {
-      e.preventDefault();
-      var m = memberFrom(inp.value), box = U.$("#kAcc", el);
+    function find(v) {
+      var m = memberFrom(v), box = U.$("#kAcc", el);
       if (!m) { box.innerHTML = '<div class="notice warn">' + icon("alert", 16) + "<span>" + esc(t("sv_bad_member")) + "</span></div>"; return; }
       inp.value = m;
       showAccount(box, m, function () { inp.select(); });
-    });
+    }
+    U.$("#kFind", el).addEventListener("submit", function (e) { e.preventDefault(); find(inp.value); });
+    U.$("#kScan", el).onclick = function () { scanQR(find); };
   }
   function fetchAccount(m) {
     var c = SV.client;
@@ -326,8 +425,15 @@
       var acc = r.data;
       return Promise.all([
         c.from("profiles").select("*").eq("id", acc.user_id).maybeSingle(),
-        c.from("zclub_transactions").select("*").eq("user_id", acc.user_id).order("created_at", { ascending: false }).limit(8)
-      ]).then(function (rr) { rr.forEach(must); return { acc: acc, prof: rr[0].data, tx: rr[1].data || [] }; });
+        c.from("zclub_transactions").select("*").eq("user_id", acc.user_id).order("created_at", { ascending: false }).limit(8),
+        loyalty().then(function (L) {
+          if (!L.v2) return null;
+          return Promise.all([
+            c.from("zclub_stamps").select("id", { count: "exact", head: true }).eq("user_id", acc.user_id),
+            c.from("zclub_stamp_redemptions").select("id", { count: "exact", head: true }).eq("user_id", acc.user_id)
+          ]).then(function (s) { if (s[0].error || s[1].error) return null; return { n: s[0].count || 0, done: s[1].count || 0, card: L.card }; });
+        })
+      ]).then(function (rr) { must(rr[0]); must(rr[1]); return { acc: acc, prof: rr[0].data, tx: rr[1].data || [], st: rr[2] }; });
     });
   }
   function txList(list) {
@@ -340,36 +446,72 @@
     return '<div class="row between wrap"><div><div class="faint mono">' + esc(a.acc.member_no) + '</div><h3 style="margin:2px 0 0">' + esc(fullName(a.prof)) + '</h3></div><span class="badge b-purple">' + esc(level(a.acc.lifetime_points)) + "</span></div>" +
       '<div class="grid-2" style="margin:14px 0"><div><div class="faint" style="font-size:12px">' + esc(t("sv_points")) + '</div><div class="sv-big" id="accPts">' + esc(U.num(a.acc.points)) + '</div></div><div><div class="faint" style="font-size:12px">' + esc(t("sv_lifetime")) + '</div><div class="sv-big">' + esc(U.num(a.acc.lifetime_points)) + "</div></div></div>";
   }
+  function stampBox(a) {
+    var s = a.st; if (!s) return "";
+    var onCard = s.n - s.done * s.card, full = Math.floor(s.n / s.card) - s.done, cur = Math.max(0, Math.min(s.card, onCard));
+    var dots = ""; for (var i = 0; i < s.card; i++) dots += '<i class="' + (i < cur ? "on" : "") + '"></i>';
+    return '<div class="sv-stamps"><div class="row between wrap"><b>' + esc(t("sv_stamps")) + '</b><span class="faint">' + esc(t("sv_stamps_v", { n: U.num(cur), c: U.num(s.card) })) + '</span></div><div class="sv-dots" aria-hidden="true">' + dots + "</div>" +
+      (full > 0 ? '<div class="row between wrap"><span class="badge b-good">' + esc(t("sv_stamps_full", { k: U.num(full) })) + '</span><button class="btn btn-sm" type="button" id="kRedeem">' + icon("gift", 15) + esc(t("sv_redeem")) + "</button></div>" : "") + "</div>";
+  }
   function showAccount(box, m, after) {
     loading(box);
-    fetchAccount(m).then(function (a) {
+    Promise.all([fetchAccount(m), loyalty()]).then(function (res) {
+      var a = res[0], L = res[1];
       if (!a) { box.innerHTML = '<div class="notice warn">' + icon("alert", 16) + "<span>" + esc(t("sv_unknown_member")) + "</span></div>"; if (after) after(); return; }
-      box.innerHTML = '<div class="card card-pad">' + accHead(a) + '<form id="kBook" class="stack" novalidate><div class="grid-2">' +
-        U.field({ name: "amount", label: t("sv_amount"), type: "number", id: "kAmt", min: 0, step: "0.01", affix: "€" }) +
-        U.field({ name: "rate", label: t("sv_rate"), type: "number", id: "kRate", min: 0.1, max: 100, step: "0.1", value: rate(), help: t("sv_rate_help") }) + "</div><div class=\"grid-2\">" +
-        U.field({ name: "pts", label: t("sv_points"), type: "number", id: "kPts", min: 1, step: 1 }) +
-        U.field({ name: "ref", label: t("sv_receipt"), id: "kRef", optional: true, maxlength: 64 }) +
-        '</div><button class="btn btn-primary" type="submit" id="kGo" disabled>' + esc(t("sv_book", { n: 0 })) + '</button></form><h4 style="margin:18px 0 8px">' + esc(t("sv_last_tx")) + '</h4><div id="kTx">' + txList(a.tx) + "</div></div>";
-      var amt = U.$("#kAmt", box), rt = U.$("#kRate", box), pts = U.$("#kPts", box), go = U.$("#kGo", box);
-      function upd(fromAmt) {
-        if (fromAmt) { var v = Number(amt.value); pts.value = v > 0 ? Math.floor(v * (Number(rt.value) || 0)) : ""; }
-        var n = Math.floor(Number(pts.value) || 0); go.disabled = !(n > 0 && n <= 100000); go.textContent = t("sv_book", { n: U.num(n > 0 ? n : 0) });
+      box.innerHTML = '<div class="card card-pad">' + accHead(a) + stampBox(a) +
+        (L.v2 ? "" : '<div class="notice warn" style="margin:12px 0">' + icon("alert", 16) + "<span>" + esc(t("sv_legacy")) + "</span></div>") +
+        '<form id="kBook" class="stack" novalidate><div class="grid-2">' +
+        U.field({ name: "amount", label: t("sv_amount"), type: "number", id: "kAmt", min: 0.1, max: 1000, step: "0.01", affix: "€", help: t("sv_rate_server", { r: U.num(L.rate) }) }) +
+        U.field({ name: "ref", label: t("sv_receipt_req"), id: "kRef", maxlength: 64, help: t("sv_receipt_help"), error: t("sv_receipt_bad") }) + "</div>" +
+        (L.v2 ? U.sw("stamp", t("sv_stamp_add"), true) : "") +
+        '<div id="kMsg"></div><button class="btn btn-primary" type="submit" id="kGo" disabled>' + esc(t("sv_book", { n: 0 })) + '</button></form><h4 style="margin:18px 0 8px">' + esc(t("sv_last_tx")) + '</h4><div id="kTx">' + txList(a.tx) + "</div></div>";
+      var amt = U.$("#kAmt", box), ref = U.$("#kRef", box), go = U.$("#kGo", box), msg = U.$("#kMsg", box), st = box.querySelector('input[name="stamp"]');
+      ref.setAttribute("autocomplete", "off"); ref.style.textTransform = "uppercase";
+      function cents() { var v = Number(String(amt.value).replace(",", ".")); return v > 0 ? Math.round(v * 100) : 0; }
+      function pts() { return Math.floor(cents() * L.rate / 100); }
+      function upd() {
+        var c = cents(), n = pts(), okRef = REF_RE.test(normRef(ref.value));
+        ref.closest(".field").classList.toggle("err", !!ref.value && !okRef);
+        go.disabled = !(c >= 10 && c <= 100000 && n >= 1 && okRef); go.textContent = t("sv_book", { n: U.num(n) });
       }
-      amt.addEventListener("input", function () { upd(true); });
-      rt.addEventListener("input", function () { var r = Number(rt.value); if (r > 0 && r <= 100) localStorage.setItem("zapfzone.admin.pointsPerEuro", String(r)); upd(true); });
-      pts.addEventListener("input", function () { upd(false); });
+      amt.addEventListener("input", upd); ref.addEventListener("input", upd);
       setTimeout(function () { amt.focus(); }, 30);
+      var rd = U.$("#kRedeem", box);
+      if (rd) rd.onclick = function () {
+        if (!window.confirm(t("sv_redeem_q"))) return;
+        rd.disabled = true;
+        SV.client.rpc("staff_redeem_stamp_card", { p_member_no: m }).then(function (r) {
+          if (r.error) throw r.error; U.toast(t("sv_redeemed", { n: r.data.card_no }), "good"); showAccount(box, m, after);
+        }).catch(function (e) { rd.disabled = false; U.toast(srvErr(e), "bad"); });
+      };
+      function done(n, p) { U.toast(t("sv_booked", { n: U.num(n), p: U.num(p) }), "good"); showAccount(box, m, after); }
+      function dupMsg(d) {
+        msg.innerHTML = '<div class="notice warn">' + icon("alert", 16) + "<span>" + esc(t("sv_dup", { r: d.receipt, d: U.fmtDateTime(d.booked_at), n: U.num(d.booked_points) })) + (d.same_member === false ? " " + esc(t("sv_dup_other")) : "") + "</span></div>";
+        go.disabled = false;
+      }
+      function legacyBook(c, n, r) {
+        /* old function: check the receipt number here first (not race-free) */
+        return SV.client.from("zclub_transactions").select("created_at,delta,user_id").eq("source", "purchase").ilike("ref", r).limit(1).then(function (q) {
+          if (!q.error && q.data && q.data[0]) return dupMsg({ receipt: r, booked_at: q.data[0].created_at, booked_points: q.data[0].delta, same_member: q.data[0].user_id === a.acc.user_id });
+          return SV.client.rpc("admin_adjust_points", { p_member_no: m, p_delta: n, p_reason: t("sv_purchase_reason") + " · " + eur(c), p_source: "purchase", p_ref: r }).then(function (x) { if (x.error) throw x.error; done(n, x.data.points); });
+        });
+      }
       U.$("#kBook", box).addEventListener("submit", function (e) {
         e.preventDefault();
-        var n = Math.floor(Number(pts.value) || 0); if (!(n > 0)) return;
-        go.disabled = true;
-        var reason = t("sv_purchase_reason") + (Number(amt.value) > 0 ? " · " + eur(Math.round(Number(amt.value) * 100)) : "");
-        SV.client.rpc("admin_adjust_points", { p_member_no: m, p_delta: n, p_reason: reason, p_source: "purchase", p_ref: U.$("#kRef", box).value.trim() || null }).then(function (r) {
-          if (r.error) throw r.error;
-          U.toast(t("sv_booked", { n: U.num(n), p: U.num(r.data.points) }), "good");
-          showAccount(box, m, after);
-        }).catch(function (e2) { go.disabled = false; U.toast(t("sv_book_err", { m: errText(e2) }), "bad"); });
+        var c = cents(), n = pts(), r = normRef(ref.value);
+        if (!REF_RE.test(r)) { ref.closest(".field").classList.add("err"); ref.focus(); return; }
+        if (!(n >= 1)) return;
+        go.disabled = true; msg.innerHTML = "";
+        var p = L.v2
+          ? SV.client.rpc("staff_book_purchase", { p_member_no: m, p_amount_cents: c, p_receipt: r, p_stamp: !!(st && st.checked) }).then(function (x) {
+              if (x.error) { if (missingFn(x.error)) { LOY = { v2: false, rate: L.rate, card: L.card }; return legacyBook(c, n, r); } throw x.error; }
+              if (x.data.duplicate) return dupMsg(x.data);
+              done(x.data.booked_points, x.data.points);
+            })
+          : legacyBook(c, n, r);
+        p.catch(function (e2) { go.disabled = false; U.toast(t("sv_book_err", { m: srvErr(e2) }), "bad"); });
       });
+      upd();
       if (after) after();
     }).catch(function (e) { errBox(box, e); });
   }
@@ -408,27 +550,30 @@
     var m = x.a.member_no;
     function draw() {
       loading(dr.main);
-      Promise.all([fetchAccount(m), SV.role === "admin" ? SV.client.from("coupons").select("code,percent_off,active").eq("active", true).order("code") : Promise.resolve({ data: [] })]).then(function (r) {
-        var a = r[0], cps = (r[1] && r[1].data) || [];
+      Promise.all([fetchAccount(m), loyalty(), SV.role === "admin" ? SV.client.from("coupons").select("code,percent_off,active").eq("active", true).order("code") : Promise.resolve({ data: [] })]).then(function (r) {
+        var a = r[0], L = r[1], cps = (r[2] && r[2].data) || [];
         var p = a.prof || {};
-        dr.main.innerHTML = '<div class="stack">' + accHead(a) +
+        /* v2: purchases only at the Kasse (receipt + server rate); corrections admin-only */
+        var srcs = SOURCES.filter(function (s) { return L.v2 ? (SV.role === "admin" && s !== "purchase") : (SV.role === "admin" || s === "purchase"); });
+        var canAdj = srcs.length > 0;
+        dr.main.innerHTML = '<div class="stack">' + accHead(a) + stampBox(a).replace(/<div class="row between wrap"><span class="badge b-good">[\s\S]*?<\/button><\/div>/, "") +
           '<div class="sv-kv"><span>' + esc(t("sv_phone")) + "</span><b>" + esc(p.phone || "–") + "</b><span>" + esc(t("sv_lang")) + "</span><b>" + esc(String(p.language || "").toUpperCase()) + "</b><span>" + esc(t("sv_since")) + "</span><b>" + esc(U.fmtDate(p.created_at)) + "</b></div>" +
-          '<h4 style="margin:8px 0 0">' + esc(t("sv_adjust")) + '</h4><form id="cuAdj" class="stack" novalidate><div class="grid-2">' +
+          (canAdj ? '<h4 style="margin:8px 0 0">' + esc(t("sv_adjust")) + '</h4><form id="cuAdj" class="stack" novalidate><div class="grid-2">' +
           U.field({ name: "delta", label: t("sv_delta"), type: "number", id: "cuDelta", step: 1 }) +
-          U.field({ name: "source", label: t("sv_source"), type: "select", id: "cuSrc", value: "purchase", options: SOURCES.filter(function (s) { return SV.role === "admin" || s === "purchase"; }).map(function (s) { return [s, t("src_" + s)]; }) }) + "</div>" +
-          U.field({ name: "reason", label: t("sv_reason"), id: "cuReason", maxlength: 120, value: t("sv_purchase_reason") }) +
-          '<button class="btn btn-primary" type="submit">' + esc(t("save")) + "</button></form>" +
+          U.field({ name: "source", label: t("sv_source"), type: "select", id: "cuSrc", value: srcs[0], options: srcs.map(function (s) { return [s, t("src_" + s)]; }) }) + "</div>" +
+          U.field({ name: "reason", label: t("sv_reason"), id: "cuReason", maxlength: 120, value: srcs[0] === "purchase" ? t("sv_purchase_reason") : "" }) +
+          '<button class="btn btn-primary" type="submit">' + esc(t("save")) + "</button></form>" : '<div class="notice info">' + icon("info", 16) + "<span>" + esc(t("sv_staff_noadj")) + "</span></div>") +
           (SV.role === "admin" ? '<h4 style="margin:8px 0 0">' + esc(t("sv_grant")) + '</h4><div class="row wrap"><select class="select" id="cuCp" style="max-width:220px">' + cps.map(function (c) { return '<option value="' + esc(c.code) + '">' + esc(c.code + " · " + c.percent_off + " %") + "</option>"; }).join("") + '</select><button class="btn" id="cuGrant"' + (cps.length ? "" : " disabled") + ">" + icon("gift", 15) + esc(t("sv_grant")) + "</button></div>" +
             '<h4 style="margin:8px 0 0">' + esc(t("sv_notify_one")) + '</h4><form id="cuMsg" class="stack" novalidate>' + U.field({ name: "title", label: t("sv_ntitle") + " (DE)", id: "cuMt", maxlength: 80 }) + U.field({ name: "body", label: t("sv_nbody") + " (DE)", type: "textarea", id: "cuMb", rows: 2, maxlength: 400 }) + '<button class="btn" type="submit">' + icon("notifications", 15) + esc(t("sv_send")) + "</button></form>" : "") +
           '<h4 style="margin:8px 0 0">' + esc(t("sv_last_tx")) + "</h4>" + txList(a.tx) + "</div>";
-        U.$("#cuAdj", dr.main).addEventListener("submit", function (e) {
+        if (canAdj) U.$("#cuAdj", dr.main).addEventListener("submit", function (e) {
           e.preventDefault();
           var d = Math.trunc(Number(U.$("#cuDelta", dr.main).value) || 0);
           if (!d) return;
           SV.client.rpc("admin_adjust_points", { p_member_no: m, p_delta: d, p_reason: U.$("#cuReason", dr.main).value.trim() || "Buchung", p_source: U.$("#cuSrc", dr.main).value, p_ref: null }).then(function (r2) {
             if (r2.error) throw r2.error;
             changed = true; U.toast(t("sv_booked", { n: (d > 0 ? "+" : "") + U.num(d), p: U.num(r2.data.points) }), "good"); draw();
-          }).catch(function (e2) { U.toast(t("sv_book_err", { m: errText(e2) }), "bad"); });
+          }).catch(function (e2) { U.toast(t("sv_book_err", { m: srvErr(e2) }), "bad"); });
         });
         var g = U.$("#cuGrant", dr.main);
         if (g) g.onclick = function () {
