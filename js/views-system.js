@@ -267,7 +267,7 @@
         card(t("set_storage"), '<div class="storage-bar" role="img" aria-label="' + esc(t("set_storage")) + '"><i style="width:' + pctShared.toFixed(1) + '%;background:#A855F7"></i><i style="width:' + pctOther.toFixed(1) + '%;background:#0D9488"></i></div>' +
           '<div class="dl" style="margin-top:12px"><div class="r"><i style="background:#A855F7"></i>' + esc(t("set_shared_data")) + "<b>" + bytes(u.sharedBytes) + '</b></div><div class="r"><i style="background:#0D9488"></i>' + esc(t("set_other_data")) + "<b>" + bytes(u.totalBytes - u.sharedBytes) + '</b></div><div class="r"><i style="background:#3a3644"></i>' + esc(t("set_quota")) + "<b>≈ " + bytes(u.approxQuota) + '</b></div><div class="r"><i style="background:#D97706"></i>' + esc(t("set_images")) + '<b id="imgN">…</b></div></div><div class="help" style="margin-top:10px">' + esc(t("set_storage_text")) + "</div>") +
         card(t("set_security"), '<div class="stack" style="gap:8px">' + ["sec_l1", "sec_l2", "sec_l3", "sec_l4"].map(function (k) { return '<div class="rule"><span class="lk">' + icon(k === "sec_l4" ? "info" : "shield", 15) + "</span><div><small style=\"color:var(--text-2)\">" + esc(t(k)) + "</small></div></div>"; }).join("") + "</div>") +
-        card(t("set_integration"), '<dl class="kv"><dt>' + esc(t("set_namespace")) + '</dt><dd class="mono">' + esc(S.NS) + "</dd><dt>" + esc(t("set_schema")) + '</dt><dd class="num">' + store.doc.schemaVersion + "</dd><dt>" + esc(t("set_revision")) + '</dt><dd class="num">' + store.doc.revision + "</dd><dt>" + esc(t("updated")) + "</dt><dd>" + esc(U.fmtDateTime(store.doc.updatedAt)) + "</dd><dt>" + esc(t("nav_activity")) + '</dt><dd class="num">' + logN + "</dd></dl>" +
+        card(t("set_integration"), '<dl class="kv"><dt>' + esc(t("set_schema")) + '</dt><dd class="num">' + store.doc.schemaVersion + "</dd><dt>" + esc(t("set_revision")) + '</dt><dd class="num">' + store.doc.revision + "</dd><dt>" + esc(t("updated")) + "</dt><dd>" + esc(U.fmtDateTime(store.doc.updatedAt)) + "</dd><dt>" + esc(t("nav_activity")) + '</dt><dd class="num">' + logN + "</dd></dl>" +
           '<div class="lbl-t" style="margin-top:14px">' + esc(t("set_foreign")) + '</div><div class="chips-pick">' + S.FOREIGN_KEYS.map(function (k) { return '<span class="badge b-neutral mono">' + esc(k) + "</span>"; }).join(" ") + '</div><div class="row" style="margin-top:14px;flex-wrap:wrap;gap:8px"><button class="btn btn-sm" data-clearlog>' + icon("trash", 14) + esc(t("clear_log")) + '</button><button class="btn btn-sm" data-endsession>' + icon("lock", 14) + esc(t("end_session")) + "</button></div>") +
         "</div></div>";
       S.listAssets().then(function (l) { var el = U.$("#imgN", root); if (el) el.textContent = l.length + " · " + bytes(l.reduce(function (s2, a) { return s2 + a.bytes; }, 0)); });
@@ -302,7 +302,7 @@
           });
         }
         if (e.target.closest("[data-clearlog]")) { U.confirm({ title: t("clear_log"), text: t("clear_log_text"), ok: t("delete") }).then(function (y) { if (y) { S.clearLog(); U.toast(t("deleted")); Z.refreshChrome(); Z.render(); } }); }
-        if (e.target.closest("[data-endsession]")) { try { sessionStorage.removeItem(S.NS + ".admin.session"); } catch (x) { /* ignore */ } location.hash = ""; location.reload(); }
+        if (e.target.closest("[data-endsession]")) window.ZZAuth.signOut();
       });
       root.addEventListener("change", function (e) {
         var inp = e.target.closest("[data-import]"); if (!inp || !inp.files[0]) return;

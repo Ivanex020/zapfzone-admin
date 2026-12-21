@@ -2,7 +2,6 @@
 (function () {
   "use strict";
   var S = window.ZZShared, I = window.ZZI18N, U = window.ZZUI, t = I.t, esc = U.esc, icon = U.icon;
-  var SESSION_KEY = S.NS + ".admin.session";
   var UI_KEY = S.NS + ".admin.ui";
 
   /* =================== store =================== */
@@ -95,19 +94,27 @@
   /* =================== router =================== */
   var views = {};
   var NAV = [
+    { g: "grp_pos", items: [["pos", "nav_pos", "euro"]] },
     { g: "grp_overview", items: [["dashboard", "nav_dashboard", "dashboard"], ["analytics", "nav_analytics", "analytics"]] },
     { g: "grp_server", items: [["server", "nav_server", "database"]] },
     { g: "grp_catalog", items: [["products", "nav_products", "products"], ["categories", "nav_categories", "categories"], ["brands", "nav_brands", "brands"]] },
     { g: "grp_sales", items: [["orders", "nav_orders", "orders"], ["promotions", "nav_promotions", "promotions"], ["customers", "nav_customers", "customers"]] },
     { g: "grp_content", items: [["website", "nav_website", "website"], ["app", "nav_app", "app"], ["events", "nav_events", "events"], ["notifications", "nav_notifications", "notifications"]] },
     { g: "grp_engagement", items: [["zclub", "nav_zclub", "zclub"], ["games", "nav_games", "games"]] },
-    { g: "grp_system", items: [["translations", "nav_translations", "translations"], ["activity", "nav_activity", "activity"], ["settings", "nav_settings", "settings"]] }
+    { g: "grp_system", items: [["translations", "nav_translations", "translations"], ["activity", "nav_activity", "activity"], ["team", "nav_team", "user"], ["settings", "nav_settings", "settings"]] }
   ];
+  /* Rights come from the database (ZZServer.role): a seller (staff) sees the sales window and "Kunden & Kasse" */
+  var STAFF_ROUTES = ["pos", "server", "customers", "orders"];
+  function role() { return (window.ZZServer && window.ZZServer.role) || "none"; }
+  function canRoute(r) { return role() === "admin" || (role() === "staff" && STAFF_ROUTES.indexOf(r) >= 0); }
+  function home() { return role() === "admin" ? "dashboard" : "pos"; }
+  /* "customers" / "orders" stay reachable for sellers, but as tabs inside "Kunden & Kasse" */
+  function navFor() { return NAV.map(function (g) { return { g: g.g, items: g.items.filter(function (i) { return canRoute(i[0]) && (role() === "admin" || i[0] === "pos" || i[0] === "server"); }) }; }).filter(function (g) { return g.items.length; }); }
   function navLabel(route) { var f = null; NAV.forEach(function (g) { g.items.forEach(function (i) { if (i[0] === route) f = i; }); }); return f ? t(f[1]) : route; }
   function parseHash() {
     var h = (location.hash || "").replace(/^#\/?/, "");
     var parts = h.split("/").filter(Boolean).map(decodeURIComponent);
-    return { route: parts[0] || "dashboard", params: parts.slice(1) };
+    return { route: parts[0] || home(), params: parts.slice(1) };
   }
   function go(path) { if (location.hash === "#/" + path) render(); else location.hash = "#/" + path; }
   var current = { route: null, params: [] };
@@ -125,9 +132,9 @@
   }
   function sidebarHTML() {
     var c = counts();
-    return '<aside class="sidebar" aria-label="' + esc(t("menu")) + '"><div class="sb-head"><a class="sb-brand" href="#/dashboard" aria-label="ZAPFZONE ' + esc(t("app_name")) + '"><div><img class="wordmark" src="assets/logo-wordmark.png" alt="ZAPFZONE" width="105" height="30"><div class="sb-sub">' + esc(t("app_name")) + '</div></div><img class="mark" src="assets/logo-drop.png" alt="ZAPFZONE" width="24" height="30"></a>' +
+    return '<aside class="sidebar" aria-label="' + esc(t("menu")) + '"><div class="sb-head"><a class="sb-brand" href="#/' + home() + '" aria-label="ZAPFZONE ' + esc(t("app_name")) + '"><div><img class="wordmark" src="assets/logo-wordmark.png" alt="ZAPFZONE" width="105" height="30"><div class="sb-sub">' + esc(t("app_name")) + '</div></div><img class="mark" src="assets/logo-drop.png" alt="ZAPFZONE" width="24" height="30"></a>' +
       '<button class="btn btn-ghost btn-icon btn-sm sb-collapse" data-act="collapse" aria-label="' + esc(t("collapse")) + '" title="' + esc(t("collapse")) + '">' + icon("sidebar", 17) + "</button></div>" +
-      '<nav class="sb-nav">' + NAV.map(function (g) {
+      '<nav class="sb-nav">' + navFor().map(function (g) {
         return '<div class="sb-group"><div class="sb-group-label">' + esc(t(g.g)) + "</div>" + g.items.map(function (i) {
           var cnt = i[0] === "orders" && c.orders ? '<span class="count">' + c.orders + "</span>" : i[0] === "products" ? '<span class="count">' + c.products + "</span>" : "";
           return '<a class="sb-link" href="#/' + i[0] + '" data-route="' + i[0] + '" title="' + esc(t(i[1])) + '">' + icon(i[2], 18) + '<span class="lbl">' + esc(t(i[1])) + "</span>" + cnt + "</a>";
@@ -136,18 +143,19 @@
       '<div class="sb-foot"><div class="sb-env"><span class="dot ' + (store.state === "ok" ? "live" : "warn") + '"></span><span class="txt">' + esc(store.state === "ok" ? t("st_connected") : t("err_storage")) + "</span></div></div></aside>";
   }
   function topbarHTML() {
-    var name = adminName(), ini = name.split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase();
+    var w = window.ZZAuth ? window.ZZAuth.who() : { name: adminName(), role: "" };
+    var name = w.name, ini = name.split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase();
     return '<header class="topbar"><button class="btn btn-ghost btn-icon tb-menu" data-act="menu" aria-label="' + esc(t("menu")) + '">' + icon("menu", 20) + "</button>" +
       '<nav class="crumbs" aria-label="Breadcrumb" id="crumbs"></nav>' +
-      '<div class="tb-search" role="search">' + icon("search", 16) + '<input id="gsearch" type="search" autocomplete="off" placeholder="' + esc(t("search_placeholder")) + '" aria-label="' + esc(t("search")) + '"><kbd>/</kbd><div id="gsearchPop"></div></div>' +
+      (role() !== "admin" ? '<div class="grow"></div>' : '<div class="tb-search" role="search">' + icon("search", 16) + '<input id="gsearch" type="search" autocomplete="off" placeholder="' + esc(t("search_placeholder")) + '" aria-label="' + esc(t("search")) + '"><kbd>/</kbd><div id="gsearchPop"></div></div>') +
       '<div class="tb-actions"><label class="tb-lang"><span class="sr-only">' + esc(t("language")) + '</span><select id="langSel">' + I.LANGS.map(function (l) { return '<option value="' + l + '"' + (l === I.lang() ? " selected" : "") + ">" + l.toUpperCase() + " · " + esc(I.LANG_NAMES[l]) + "</option>"; }).join("") + "</select></label>" +
       '<div class="dd"><button class="btn btn-ghost btn-icon tb-bell" data-act="bell" aria-label="' + esc(t("notif_panel")) + '" aria-haspopup="true">' + icon("notifications", 19) + '<span class="badge-dot" id="bellDot" hidden></span></button></div>' +
-      '<div class="dd"><button class="tb-profile" data-act="profile" aria-haspopup="true"><span class="avatar">' + esc(ini) + '</span><span class="who"><b>' + esc(name) + "</b><span>" + esc(t("profile_role")) + "</span></span>" + icon("chevd", 14) + "</button></div></div></header>";
+      '<div class="dd"><button class="tb-profile" data-act="profile" aria-haspopup="true"><span class="avatar">' + esc(ini) + '</span><span class="who"><b>' + esc(name) + "</b><span>" + esc(w.role) + "</span></span>" + icon("chevd", 14) + "</button></div></div></header>";
   }
   function renderShell() {
     var app = document.getElementById("app");
     app.innerHTML = '<div class="shell' + (ui.collapsed ? " collapsed" : "") + '">' + sidebarHTML() + '<div class="main">' + topbarHTML() +
-      '<div class="pub-strip" id="pubStrip">' + pubStripHTML() + "</div>" +
+      (role() === "admin" ? '<div class="pub-strip" id="pubStrip">' + pubStripHTML() + "</div>" : "") +
       '<main class="content" id="view" tabindex="-1"></main></div></div>';
     bindShell();
   }
@@ -254,7 +262,7 @@
       if (act === "profile") { e.stopPropagation(); openProfile(a); }
     });
     document.getElementById("langSel").addEventListener("change", function (e) { I.setLang(e.target.value); renderShell(); render(); });
-    bindSearch();
+    if (document.getElementById("gsearch")) bindSearch();
     updateBell();
   }
   function toggleDrawer(on) {
@@ -275,13 +283,14 @@
   }
   function openProfile(btn) {
     closePops();
-    var p = U.el('<div class="pop" role="menu"><div class="pop-title">' + esc(adminName()) + " · " + esc(t("profile_role")) + "</div>" +
-      '<a class="pop-item" href="#/settings" role="menuitem">' + icon("settings", 15) + esc(t("nav_settings")) + "</a>" +
+    var w = window.ZZAuth.who(), sv = window.ZZServer || {};
+    var p = U.el('<div class="pop" role="menu"><div class="pop-title">' + esc(w.name) + " · " + esc(w.role) + '<small style="display:block;font-weight:400;opacity:.7;overflow-wrap:anywhere">' + esc((sv.user && sv.user.email) || "") + "</small></div>" +
+      (role() === "admin" ? '<a class="pop-item" href="#/team" role="menuitem">' + icon("user", 15) + esc(t("nav_team")) + "</a>" + '<a class="pop-item" href="#/settings" role="menuitem">' + icon("settings", 15) + esc(t("nav_settings")) + "</a>" : "") +
       '<a class="pop-item" href="../zapfzone/" target="_blank" rel="noopener" role="menuitem">' + icon("website", 15) + esc(t("open_website")) + "</a>" +
       '<a class="pop-item" href="../zapfzone-app/" target="_blank" rel="noopener" role="menuitem">' + icon("app", 15) + esc(t("open_app")) + "</a>" +
-      '<hr><button class="pop-item" data-end role="menuitem">' + icon("power", 15) + esc(t("end_demo")) + "</button></div>");
+      '<hr><button class="pop-item" data-end role="menuitem">' + icon("power", 15) + esc(t("au_signout")) + "</button></div>");
     btn.parentElement.appendChild(p);
-    U.$("[data-end]", p).addEventListener("click", function () { try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ } boot(); });
+    U.$("[data-end]", p).addEventListener("click", function () { closePops(); window.ZZAuth.signOut(); });
   }
   document.addEventListener("click", function (e) { if (!e.target.closest(".pop") && !e.target.closest("[data-act=bell]") && !e.target.closest("[data-act=profile]")) closePops(); if (!e.target.closest(".tb-search")) { var sp = document.getElementById("gsearchPop"); if (sp) sp.innerHTML = ""; } });
 
@@ -322,8 +331,9 @@
   /* =================== render =================== */
   function render() {
     var h = parseHash();
-    if (!views[h.route]) { go("dashboard"); return; }
+    if (!views[h.route] || !canRoute(h.route)) { go(home()); return; }
     current = h;
+    U.$$(".pos-fab").forEach(function (f) { f.remove(); });
     markNav();
     closePops();
     var prev = document.getElementById("view");
@@ -359,27 +369,7 @@
     render();
   });
 
-  /* =================== gate =================== */
-  function gate() {
-    var app = document.getElementById("app");
-    var storageOff = !S.available();
-    app.className = "";
-    app.innerHTML = '<div class="gate"><div class="gate-card" role="dialog" aria-labelledby="gateT">' +
-      '<img class="gate-logo" src="assets/logo.png" alt="ZAPFZONE" width="1181" height="337">' +
-      '<div class="gate-tag"><span class="badge b-purple">' + esc(t("app_name")) + "</span></div>" +
-      '<h1 id="gateT">' + esc(t("gate_sub")) + "</h1>" +
-      '<p class="sub"></p><ul>' +
-      "<li>" + icon("check", 16) + "<span>" + esc(t("gate_p1")) + "</span></li>" +
-      "<li>" + icon("shield", 16) + "<span>" + esc(t("gate_p2")) + "</span></li>" +
-      "<li>" + icon("database", 16) + "<span>" + esc(t("gate_p3")) + "</span></li></ul>" +
-      (storageOff ? '<div class="notice warn" style="margin-bottom:16px">' + icon("alert", 16) + "<span>" + esc(t("gate_storage_off")) + "</span></div>" : "") +
-      '<button class="btn btn-primary" id="gateGo">' + esc(t("gate_enter")) + icon("chev", 16) + "</button>" +
-      '<div class="gate-foot">' + esc(t("gate_foot")) + "</div>" +
-      '<div class="gate-langs">' + I.LANGS.map(function (l) { return '<button data-l="' + l + '" class="' + (l === I.lang() ? "on" : "") + '">' + esc(I.LANG_NAMES[l]) + "</button>"; }).join("") + "</div></div></div>";
-    document.getElementById("gateGo").addEventListener("click", function () { try { sessionStorage.setItem(SESSION_KEY, "1"); } catch (e) { /* ignore */ } start(); });
-    U.$$(".gate-langs button").forEach(function (b) { b.addEventListener("click", function () { I.setLang(b.dataset.l); gate(); }); });
-    setTimeout(function () { var b = document.getElementById("gateGo"); if (b) b.focus(); }, 30);
-  }
+  /* Sign-in: js/auth.js (Supabase). The old demo gate was removed on 2026-12-21. */
   function invalidScreen() {
     var app = document.getElementById("app");
     app.innerHTML = '<div class="gate"><div class="gate-card"><div class="modal-head" style="padding:0 0 12px"><span class="m-ic bad" style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--bad-bg);color:var(--bad)">' + icon("alert", 20) + '</span><div><h1 style="text-align:left">' + esc(t("data_invalid_title")) + "</h1></div></div>" +
@@ -414,20 +404,17 @@
     app.className = "app-ready";
     renderShell();
     S.preloadImages(store.doc).then(function (n) { if (n) render(); });
-    if (!location.hash) location.replace("#/dashboard");
+    if (!location.hash) location.replace("#/" + home());
     render();
-    if (store.firstRun) { U.toast(t("first_run"), "info"); store.firstRun = false; }
-    if (store.fromLive) { U.toast(t("pub_loaded_live"), "info"); store.fromLive = false; }
-    if (store.purged) { U.toast(t("purge_done", { n: store.purged }), "info"); store.purged = 0; }
+    if (store.firstRun) { if (role() === "admin") U.toast(t("first_run"), "info"); store.firstRun = false; }
+    if (store.fromLive) { if (role() === "admin") U.toast(t("pub_loaded_live"), "info"); store.fromLive = false; }
+    if (store.purged) { if (role() === "admin") U.toast(t("purge_done", { n: store.purged }), "info"); store.purged = 0; }
+    if (role() !== "admin") return;
     checkLive();
     if (!start._poll) { start._poll = setInterval(function () { if (!document.hidden) checkLive(); }, 5 * 60 * 1000); }
     if (store.state === "memory") U.toast(t("err_storage"), "warn");
   }
-  function boot() {
-    var ok = false;
-    try { ok = sessionStorage.getItem(SESSION_KEY) === "1"; } catch (e) { ok = false; }
-    if (ok) start(); else gate();
-  }
+  function boot() { window.ZZAuth.boot(start); }
 
   /* =================== shared widgets =================== */
   /* Resource table with search, sort and pagination */
@@ -599,6 +586,6 @@
   window.ZZ = {
     store: store, L: L, views: views, go: go, render: render, setCrumbs: setCrumbs, table: table, preview: preview, sim: sim,
     imagePicker: imagePicker, bindImagePicker: bindImagePicker, pageHead: pageHead, stamp: stamp, adminName: adminName, ui: ui, saveUI: saveUI,
-    refreshChrome: refreshChrome, boot: boot, publish: publishDialog, pubStatus: pubStatus, checkLive: checkLive, current: function () { return current; }
+    refreshChrome: refreshChrome, boot: boot, role: role, canRoute: canRoute, home: home, publish: publishDialog, pubStatus: pubStatus, checkLive: checkLive, current: function () { return current; }
   };
 })();
