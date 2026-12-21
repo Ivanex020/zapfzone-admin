@@ -129,13 +129,15 @@ await app.evaluate(() => go("home"));
 
 /* ---------- Scenario 6: banner -> preview + platform ---------- */
 await adm.evaluate(() => { location.hash = "#/app"; }); await adm.waitForSelector("#amBan");
-await adm.click('#amBan [data-bedit="ban_app_1"]'); await adm.waitForSelector(".drawer");
+/* the seed has no example banners (real data only): create one */
+await adm.click('[data-badd="app-home"]'); await adm.waitForSelector(".drawer");
 await adm.fill('.drawer input[name="title.de"]', "Test Banner Neu");
 const simOk = await adm.evaluate(() => /Test Banner Neu/.test(document.querySelector("#bpv").textContent));
 ok("S6: Simulierte Vorschau zeigt den neuen Banner sofort", simOk);
 ok("S6: Banner gespeichert", await saveDrawer());
-ok("S6: App zeigt neuen Banner-Text", await until(app, () => TX.bn1_t && TX.bn1_t[0] === "Test Banner Neu" && document.querySelector("#bT") && /Test Banner Neu|Stempel|Neu im|Dein Platz/.test(document.querySelector("#bT").textContent)));
-const frameOk = await until(adm, () => { const f = document.querySelector("#amPv iframe"); try { return f && f.contentWindow.ZZApp && f.contentWindow.ZZApp.connected() && f.contentWindow.eval("TX.bn1_t[0]") === "Test Banner Neu"; } catch (e) { return false; } }, null, 8000);
+const hasBan = "BANNER_KEYS.some(k => TX[k + '_t'] && TX[k + '_t'][0] === 'Test Banner Neu')";
+ok("S6: App zeigt neuen Banner", await until(app, (c) => { if (!eval(c)) return false; go("home"); return [...document.querySelectorAll("#v-home .v2-banner h2")].some(h => h.textContent === "Test Banner Neu"); }, hasBan));
+const frameOk = await until(adm, (c) => { const f = document.querySelector("#amPv iframe"); try { return f && f.contentWindow.ZZApp && f.contentWindow.ZZApp.connected() && f.contentWindow.eval(c); } catch (e) { return false; } }, hasBan, 8000);
 ok("S6: Live-Vorschau (echte App im iframe) verbunden und aktualisiert", frameOk);
 await adm.evaluate(() => { location.hash = "#/website"; }); await adm.waitForSelector("#wmBan");
 await adm.click('[data-badd="website-top"]'); await adm.waitForSelector(".drawer");
@@ -188,7 +190,7 @@ fs.writeFileSync("/tmp/zz-good.json", JSON.stringify(exp));
 await adm.setInputFiles("[data-import]", "/tmp/zz-good.json"); await adm.waitForSelector(".modal [data-a=yes]"); await adm.click(".modal [data-a=yes]"); await wait(300);
 ok("Gültiger Import mit Bestätigung + Sicherung", await adm.evaluate(() => Object.keys(localStorage).some(k => k.startsWith("zapfzone.shared.demo.v1.backup."))));
 await adm.click("[data-reset]"); await adm.waitForSelector(".modal [data-a=no]"); await adm.click(".modal [data-a=no]"); await wait(150);
-ok("Zurücksetzen braucht Bestätigung (Abbrechen ändert nichts)", await adm.evaluate(() => JSON.parse(localStorage.getItem("zapfzone.shared.demo.v1")).products.length === RANGE_N + 1));
+ok("Zurücksetzen braucht Bestätigung (Abbrechen ändert nichts)", await adm.evaluate(n => JSON.parse(localStorage.getItem("zapfzone.shared.demo.v1")).products.length === n + 1, RANGE_N));
 await adm.click("[data-reset]"); await adm.waitForSelector(".modal [data-a=yes]"); await adm.click(".modal [data-a=yes]"); await wait(400);
 ok("Zurücksetzen auf frische Startdaten", await adm.evaluate(() => JSON.parse(localStorage.getItem("zapfzone.shared.demo.v1")).products.length === 0));
 ok("App folgt dem Zurücksetzen", await until(app, () => !PRODUCTS.some(p => p.name === "Test Mango Spritz")));

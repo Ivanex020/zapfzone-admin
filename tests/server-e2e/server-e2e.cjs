@@ -81,19 +81,35 @@ async function login(p, email) {
   await p.fill('#kMember', 'ZZ|' + cust.member + '|Mia'); await p.press('#kMember', 'Enter');
   await p.waitForSelector('#kAmt', { timeout: 6000 });
   ok(/Mia/.test(await p.textContent('#kAcc')) && (await p.inputValue('#kMember')) === cust.member, 'QR payload resolves to the member card');
-  await p.fill('#kAmt', '12.80'); await p.fill('#kRef', 'BON-7');
-  ok((await p.inputValue('#kPts')) === '128' && /128 Z-Points buchen/.test(await p.textContent('#kGo')), 'default rate 10 per € (12.80 € → 128)');
+  ok(!(await p.$('#kRate')) && !(await p.$('#kPts')), 'no editable rate / free points field at the till');
+  await p.fill('#kAmt', '12.80');
+  ok(await p.isDisabled('#kGo'), 'booking needs a receipt number');
+  await p.fill('#kRef', 'bon-7');
+  ok(!(await p.isDisabled('#kGo')) && /128 Z-Points buchen/.test(await p.textContent('#kGo')), 'server rate 10 per € (12.80 € → 128)');
+  ok(await p.isChecked('input[name="stamp"]'), 'stamp switch on by default');
   await p.click('#kGo'); await p.waitForFunction(() => document.querySelector('#accPts') && document.querySelector('#accPts').textContent === '128', null, { timeout: 6000 });
   let z = (await db.query('select points, lifetime_points from zclub_accounts where user_id=$1', [cust.id])).rows[0];
-  let tx = (await db.query('select delta, source, ref, created_by from zclub_transactions where user_id=$1 order by created_at', [cust.id])).rows;
+  let tx = (await db.query('select delta, source, ref, created_by, amount_cents from zclub_transactions where user_id=$1 order by created_at', [cust.id])).rows;
   ok(z.points === 128 && z.lifetime_points === 128, 'server balance 128 after booking');
-  ok(tx.length === 1 && tx[0].source === 'purchase' && tx[0].ref === 'BON-7' && tx[0].created_by === boss.id, 'transaction logged with source, receipt and admin id');
+  ok(tx.length === 1 && tx[0].source === 'purchase' && tx[0].ref === 'BON-7' && tx[0].created_by === boss.id && tx[0].amount_cents === 1280, 'transaction logged with source, receipt, amount and admin id');
+  ok((await db.query('select count(*)::int n from zclub_stamps where user_id=$1', [cust.id])).rows[0].n === 1 && /1 von 10/.test(await p.textContent('#kAcc')), 'one stamp booked with the purchase and shown');
+  // same receipt again → no second booking
+  await p.fill('#kAmt', '12.80'); await p.fill('#kRef', 'BON-7'); await p.click('#kGo');
+  await p.waitForSelector('#kMsg .notice', { timeout: 6000 });
+  z = (await db.query('select points from zclub_accounts where user_id=$1', [cust.id])).rows[0];
+  ok(z.points === 128 && /schon/.test(await p.textContent('#kMsg')), 'duplicate receipt refused, balance unchanged');
+  // 9 more stamps → full card → redeem
+  for (let i = 0; i < 9; i++) await db.query("insert into zclub_stamps(user_id, source, ref) values ($1,'purchase',$2)", [cust.id, 'T-' + run + '-' + i]);
+  await p.press('#kMember', 'Enter'); await p.waitForSelector('#kRedeem', { timeout: 6000 });
+  p.once('dialog', d => d.accept()); await p.click('#kRedeem'); await p.waitForTimeout(900);
+  ok((await db.query('select card_no from zclub_stamp_redemptions where user_id=$1', [cust.id])).rows.map(r => r.card_no).join() === '1' && !(await p.$('#kRedeem')), 'full card redeemed once');
 
   // 2. Customers: list, drawer, correction, coupon, personal message
   await p.click('[data-svtab="customers"]'); await p.waitForSelector('#cuT tbody tr');
   ok((await p.$$('#cuT tbody tr')).length === 2, 'customer list shows 2 accounts');
   ok(!(await p.textContent('#cuT')).includes('@example.test'), 'no e-mail addresses on the page');
   await p.fill('#cuT .rt-search', 'Mia'); await p.click('#cuT tbody tr'); await p.waitForSelector('#cuDelta', { timeout: 6000 });
+  ok(!(await p.$$eval('#cuSrc option', o => o.map(x => x.value))).includes('purchase'), 'drawer offers no "purchase" (only the till books purchases)');
   await p.fill('#cuDelta', '-200'); await p.selectOption('#cuSrc', 'correction'); await p.fill('#cuReason', 'Test zu viel');
   await p.click('#cuAdj button[type=submit]'); await p.waitForTimeout(900);
   z = (await db.query('select points from zclub_accounts where user_id=$1', [cust.id])).rows[0];
@@ -172,6 +188,13 @@ async function login(p, email) {
   ok(staffIns !== 'inserted', 'staff cannot create coupons even via API (' + staffIns + ')');
   const staffCorr = await p.evaluate(m => ZZServer.client.rpc('admin_adjust_points', { p_member_no: m, p_delta: 500, p_reason: 'x', p_source: 'admin', p_ref: null }).then(r => r.error ? 'refused' : 'ok'), cust.member);
   ok(staffCorr === 'refused', 'staff cannot book source "admin" (server refuses)');
+  const staffFree = await p.evaluate(m => ZZServer.client.rpc('admin_adjust_points', { p_member_no: m, p_delta: 5000, p_reason: 'x', p_source: 'purchase', p_ref: 'FREE-1' }).then(r => r.error ? 'refused' : 'ok'), cust.member);
+  ok(staffFree === 'refused', 'staff cannot book a free-amount purchase without the till function');
+  const staffBook = await p.evaluate(m => ZZServer.client.rpc('staff_book_purchase', { p_member_no: m, p_amount_cents: 500, p_receipt: 'STAFF-1', p_stamp: false }).then(r => r.error ? 'refused' : r.data.booked_points), cust.member);
+  ok(staffBook === 50, 'staff books a purchase via the till function (5 € → 50)');
+  await p.goto(ADMIN + '#/server/customers'); await p.waitForSelector('#cuT tbody tr'); await p.fill('#cuT .rt-search', 'Mia'); await p.click('#cuT tbody tr'); await p.waitForSelector('.drawer .notice.info', { timeout: 6000 });
+  ok(!(await p.$('#cuDelta')), 'staff sees no correction form in the customer drawer');
+  await p.click('.drawer [data-save]'); await p.waitForTimeout(400);
   await db.query("update admin_users set role='admin' where user_id=$1", [boss.id]);
 
   // 8. customer token cannot call admin things
